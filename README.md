@@ -130,21 +130,21 @@ India experiences diverse climate disasters, including monsoon floods, coastal c
 
 ```mermaid
 flowchart TD
-    subgraph User Experience
-        U[🎙️ User Audio Input]
-        SP[🔊 User Audio Output]
-        UI[🖥️ Next.js Glassmorphism UI]
+    subgraph User_Experience ["User Experience"]
+        U["🎙️ User Audio Input"]
+        SP["🔊 User Audio Output"]
+        UI["🖥️ Next.js Glassmorphism UI"]
     end
 
-    subgraph Real-Time WebRTC Transport
-        LK[📡 LiveKit Cloud / Edge Network]
+    subgraph WebRTC_Transport ["Real-Time WebRTC Transport"]
+        LK["📡 LiveKit Cloud / Edge Network"]
     end
 
-    subgraph AI Agent Worker (Python)
-        STT[⚡ Deepgram Nova-3 STT]
-        LLM[🧠 Google Gemini 3.5 Flash]
-        TTS[🔊 Murf Falcon Streaming TTS]
-        AGENT[🛡️ Suraksha Agent Controller]
+    subgraph Agent_Worker ["AI Agent Worker (Python)"]
+        STT["⚡ Deepgram Nova-3 STT"]
+        LLM["🧠 Google Gemini 3.5 Flash"]
+        TTS["🔊 Murf Falcon Streaming TTS"]
+        AGENT["🛡️ Suraksha Agent Controller"]
     end
 
     U -->|WebRTC Audio Stream| LK
