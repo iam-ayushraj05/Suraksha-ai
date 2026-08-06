@@ -1,275 +1,415 @@
-# Voice Agent Starter — Powered by Murf Falcon
+<div align="center">
 
-Build a production voice AI agent in 5 minutes. Powered by the fastest TTS on the market - swap the system prompt to build anything from customer support to language tutors.
+# 🛡️ Suraksha AI
+### AI Disaster Response Voice Assistant for India
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Murf Falcon](https://img.shields.io/badge/TTS-Murf%20Falcon-6366F1)](https://murf.ai/api/docs/text-to-speech/streaming) [![LiveKit](https://img.shields.io/badge/Transport-LiveKit-002cf2)](https://docs.livekit.io) [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org/) [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+*Providing real-time, life-saving voice guidance during floods, earthquakes, cyclones, heatwaves, and emergency situations.*
+
+[![VoiceForBharat Challenge 2026](https://img.shields.io/badge/VoiceForBharat-Challenge%202026-blue.svg?style=for-the-badge&logo=target)](https://github.com/iam-ayushraj05/suraksha-ai)
+[![Next.js 15](https://img.shields.io/badge/Next.js-15.5.9-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![LiveKit](https://img.shields.io/badge/LiveKit-WebRTC-002cf2?style=for-the-badge&logo=livekit&logoColor=white)](https://livekit.io)
+[![Murf Falcon TTS](https://img.shields.io/badge/Murf%20Falcon-Streaming%20TTS-6366F1?style=for-the-badge)](https://murf.ai/)
+[![Gemini LLM](https://img.shields.io/badge/Google-Gemini%203.5-8E75B2?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
+[![Deepgram STT](https://img.shields.io/badge/Deepgram-Nova--3-13EF93?style=for-the-badge&logo=deepgram&logoColor=black)](https://deepgram.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+
+</div>
 
 ---
 
-## Why Murf Falcon
+## 📑 Table of Contents
 
-- **55ms model latency** - fastest production TTS
-- **130ms time-to-first-audio** across 10+ global regions
-- **$0.01/1000 characters** - up to 10x cheaper than alternatives
-- **150+ voices** across 35+ languages
-- **99.38% pronunciation accuracy**
+- [🚧 Project Status](#-project-status)
+- [✨ Project Highlights](#-project-highlights)
+- [📌 Overview](#-overview)
+- [❓ Why Suraksha AI?](#-why-suraksha-ai)
+- [📹 Demo](#-demo)
+- [✨ Features](#-features)
+- [🖼️ Screenshots](#️-screenshots)
+- [🏗️ Architecture](#️-architecture)
+- [🎙️ Voice Pipeline](#️-voice-pipeline)
+- [💻 Tech Stack](#-tech-stack)
+- [📂 Project Structure](#-project-structure)
+- [🛠️ Installation & Setup](#️-installation--setup)
+- [🌐 Deployment](#-deployment)
+- [🚀 Challenge Progress & Changelog](#-challenge-progress--changelog)
+- [🗺️ Future Roadmap](#️-future-roadmap)
+- [🏆 Challenge Details](#-challenge-details)
+- [🤝 Contributing](#-contributing)
+- [💬 Support](#-support)
+- [⭐ Star History](#-star-history)
+- [📜 Built With & Acknowledgements](#-built-with--acknowledgements)
+- [⚠️ Disclaimer](#️-disclaimer)
+- [📄 License](#-license)
+- [👨‍💻 Author](#-author)
 
 ---
 
-## Architecture
+## 🚧 Project Status
+
+Suraksha AI is under active development as part of the VoiceForBharat 2026 Challenge. New capabilities will be added daily throughout the challenge.
+
+---
+
+## ✨ Project Highlights
+
+- **Real-time Voice AI**: Interactive voice session powered by LiveKit WebRTC transport.
+- **Indian Voice Synthesis**: Speech output using Murf Falcon streaming TTS (`Anisha` voice profile).
+- **Disaster Preparedness**: Safety protocols tailored for emergencies in India.
+- **WebRTC Streaming**: Full-duplex audio pipeline for voice conversations.
+- **Production-Ready Architecture**: Built with Next.js 15 and Python LiveKit Agents SDK.
+- **VoiceForBharat 2026**: Developed for the VoiceForBharat AI Challenge.
+
+---
+
+## 📌 Overview
+
+**Suraksha AI** is a voice-first disaster response assistant created for the **VoiceForBharat Challenge 2026**. Designed to assist citizens during natural disasters and extreme climate events across India, Suraksha AI provides concise, calm, and actionable safety guidance through natural voice interaction.
+
+During critical emergencies such as **floods, earthquakes, cyclones, landslides, and heatwaves**, rapid access to safety instructions is vital. Suraksha AI combines speech recognition, real-time reasoning, and voice synthesis to deliver immediate guidance when hands-free assistance is needed.
+
+---
+
+## ❓ Why Suraksha AI?
+
+### 1. Voice-First Disaster Response
+During high-stress emergencies, reading lengthy documents or searching websites is impractical. A voice-first interface allows citizens to ask questions naturally and receive immediate spoken instructions.
+
+### 2. Hands-Free Operation
+In emergency situations—such as evacuating flooded areas, securing shelters, or assembling survival kits—users need their hands free. Voice interaction enables citizens to receive safety guidance while actively taking protective measures.
+
+### 3. Tailored for India
+India experiences diverse climate disasters, including monsoon floods, coastal cyclones, earthquakes, and heatwaves. Suraksha AI provides localized safety guidance and references official Indian emergency numbers (112, 108, NDRF).
+
+---
+
+## 📹 Demo
+
+<!-- TODO: Add demo animation GIF here -->
+*Suraksha AI interface featuring voice activation, status visualizers, and real-time audio responses.*
+
+---
+
+## ✨ Features
+
+### Emergency Assistance
+- **Flood Guidance**: High-ground relocation advice, water safety rules, and NDRF helpline references.
+- **Earthquake Safety**: Immediate Drop-Cover-Hold rules, aftershock precautions, and structural hazard checks.
+- **Cyclone Preparedness**: High-wind protection measures, storm surge warnings, and pre-impact home prep.
+- **Emergency Kit Checklist**: Guidance on assembling survival supplies (water, non-perishables, medical kit, power backups).
+- **Heatwave Precautions**: Hydration strategies, hyperthermia prevention, and care for vulnerable individuals.
+- **Emergency Helpline References**: Direct guidance for national emergency services (112, 108, NDRF).
+
+### AI Capabilities
+- **Concise Safety Guidance**: System prompt enforced responses (<100 words) focused strictly on safety.
+- **Calm Persona**: Reassuring voice responses designed to reduce panic during crises.
+- **Clarifying Questions**: Ability to ask clarifying questions when additional context is required.
+
+### User Experience
+- **Futuristic Glassmorphic Interface**: Blue emergency palette with dark mode styling and glowing accents.
+- **Live Status Indicators**: Visual badges indicating Listening, Thinking, and Speaking voice states.
+- **Suggested Query Chips**: Quick-start buttons for common disaster scenarios.
+- **Real-Time Transcript**: Styled chat transcript with timestamps and User/Assistant avatars.
+
+### Technical Features
+- **Full-Duplex WebRTC**: Low-latency streaming audio transport via LiveKit Cloud.
+- **Streaming Speech Synthesis**: Real-time TTS streaming with Murf Falcon.
+- **Synchronized State**: Unified state synchronization across client and backend agent.
+
+---
+
+## 🖼️ Screenshots
+
+<!-- TODO: Add production screenshots -->
+*Main application views including the landing page, active session view, suggested queries, and mobile response.*
+
+---
+
+## 🏗️ Architecture
 
 ```mermaid
-flowchart LR
-    A[🎙️ User speaks] -->|audio| B[Deepgram STT]
-    B -->|text| C[LLM]
-    C -->|response text| D[Murf Falcon TTS]
-    D -->|audio| E[LiveKit]
-    E -->|stream| F[🔊 User hears]
+flowchart TD
+    subgraph User Experience
+        U[🎙️ User Audio Input]
+        SP[🔊 User Audio Output]
+        UI[🖥️ Next.js Glassmorphism UI]
+    end
 
-    style A fill:#444441,stroke:#888780,color:#fff
-    style B fill:#185FA5,stroke:#85B7EB,color:#fff
-    style C fill:#534AB7,stroke:#AFA9EC,color:#fff
-    style D fill:#0F6E56,stroke:#5DCAA5,color:#fff
-    style E fill:#D85A30,stroke:#F0997B,color:#fff
-    style F fill:#444441,stroke:#888780,color:#fff
+    subgraph Real-Time WebRTC Transport
+        LK[📡 LiveKit Cloud / Edge Network]
+    end
+
+    subgraph AI Agent Worker (Python)
+        STT[⚡ Deepgram Nova-3 STT]
+        LLM[🧠 Google Gemini 3.5 Flash]
+        TTS[🔊 Murf Falcon Streaming TTS]
+        AGENT[🛡️ Suraksha Agent Controller]
+    end
+
+    U -->|WebRTC Audio Stream| LK
+    LK -->|Audio Frames| STT
+    STT -->|Transcribed Text| AGENT
+    AGENT -->|System Prompt & History| LLM
+    LLM -->|Streamed Response Text| TTS
+    TTS -->|Synthesized Audio Stream| LK
+    LK -->|WebRTC Audio Stream| SP
+    AGENT -->|State & Transcripts| UI
+
+    style U fill:#1E293B,stroke:#38BDF8,color:#fff
+    style SP fill:#1E293B,stroke:#38BDF8,color:#fff
+    style UI fill:#0F172A,stroke:#6366F1,color:#fff
+    style LK fill:#0284C7,stroke:#38BDF8,color:#fff
+    style STT fill:#10B981,stroke:#34D399,color:#fff
+    style LLM fill:#8B5CF6,stroke:#C084FC,color:#fff
+    style TTS fill:#4F46E5,stroke:#818CF8,color:#fff
+    style AGENT fill:#DC2626,stroke:#F87171,color:#fff
 ```
 
 ---
 
-## Quickstart
+## 🎙️ Voice Pipeline
+
+The Suraksha AI voice interaction flow processes speech through four stage components:
+
+```
+[User Speech] ➔ Deepgram Nova-3 STT ➔ Google Gemini 3.5 LLM ➔ Murf Falcon TTS ➔ [Audio Output]
+```
+
+1. **Speech Recognition**: **Deepgram Nova-3 STT** transcribes incoming user voice streams.
+2. **AI Reasoning**: **Google Gemini 3.5 Flash** processes safety instructions and generates concise guidance.
+3. **Voice Synthesis**: **Murf Falcon TTS** (`Anisha` voice) converts output text into streaming audio.
+4. **WebRTC Transport**: **LiveKit Cloud** streams audio frames continuously between client and server.
+
+---
+
+## 💻 Tech Stack
+
+| Component | Technology | Description |
+| :--- | :--- | :--- |
+| **Frontend Framework** | Next.js 15.5 | React 19 App Router & SSR |
+| **Styling & Design** | Tailwind CSS v4 & Lucide Icons | Responsive Glassmorphism Theme |
+| **Animation** | Framer Motion | Dynamic visualizers & motion transitions |
+| **Backend Agent** | Python 3.10+ | LiveKit Agents Python SDK |
+| **Voice Synthesis** | Murf Falcon | Streaming Text-to-Speech API |
+| **Language Model** | Google Gemini 3.5 Flash | Safety reasoning engine |
+| **Speech-to-Text** | Deepgram Nova-3 | Real-time speech recognition |
+| **Audio Transport** | LiveKit Cloud | WebRTC session management |
+
+---
+
+## 📂 Project Structure
+
+```
+suraksha-ai/
+├── backend/                  # Python Voice AI Agent Worker
+│   ├── src/
+│   │   └── agent.py          # Agent entrypoint, system prompt, and event handlers
+│   ├── tests/                # Test suite
+│   ├── .env.example          # Backend environment template
+│   ├── pyproject.toml        # Dependencies managed by Astral UV
+│   └── railway.toml          # Railway deployment configuration
+├── frontend/                 # Next.js Web Application
+│   ├── app/
+│   │   ├── layout.tsx        # Root layout, theme provider, and global header
+│   │   ├── page.tsx          # Main session view component
+│   │   └── api/token/        # LiveKit WebRTC token generation endpoint
+│   ├── components/
+│   │   ├── app/
+│   │   │   └── welcome-view.tsx  # Hero page, feature cards, and query chips
+│   │   └── agents-ui/        # Voice visualizer, status badges, and transcript
+│   ├── styles/
+│   │   └── globals.css       # Theme variables, animations, and glass styles
+│   ├── public/
+│   │   └── shield-icon.svg   # Shield logo asset
+│   └── app-config.ts         # Global metadata & branding configuration
+├── start_app.ps1             # PowerShell launch script (Windows)
+├── start_app.sh              # Bash launch script (macOS/Linux)
+└── README.md                 # Project documentation
+```
+
+---
+
+## 🛠️ Installation & Setup
 
 ### Prerequisites
 
-- **Python** 3.10+
-- **[uv](https://docs.astral.sh/uv/)** - fast Python package manager
-  ```bash
-  # macOS/Linux
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-  # Windows (PowerShell)
-  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-  ```
-- **Node.js** 18+
-- **pnpm** — fast Node package manager
-  ```bash
-  npm install -g pnpm
-  ```
-- A [LiveKit](https://cloud.livekit.io/) project (free tier available)
+- **Python**: 3.10 or higher
+- **uv**: Python package manager ([Install uv](https://docs.astral.sh/uv/))
+- **Node.js**: 18.0 or higher
+- **pnpm**: Node package manager (`npm install -g pnpm`)
+- **LiveKit Cloud Account**: Credentials from [cloud.livekit.io](https://cloud.livekit.io)
 
-### Step 1: Clone the repo
+### Step 1: Clone Repository
 
 ```bash
-git clone https://github.com/murf-ai/murf-livekit-starter.git
-cd murf-livekit-starter
+git clone https://github.com/iam-ayushraj05/suraksha-ai.git
+cd suraksha-ai
 ```
 
-### Step 2: Set up environment variables
+### Step 2: Configure Environment Variables
 
-Create `.env.local` in both `backend/` and `frontend/` (copy from `.env.example` in each). You need:
+Create `.env.local` files in both `backend/` and `frontend/`:
 
-| Variable                               | Where to get it                                        | Required |
-| -------------------------------------- | ------------------------------------------------------ | -------- |
-| `LIVEKIT_URL`                          | LiveKit Cloud dashboard                                | Yes      |
-| `LIVEKIT_API_KEY`                      | LiveKit Cloud dashboard                                | Yes      |
-| `LIVEKIT_API_SECRET`                   | LiveKit Cloud dashboard                                | Yes      |
-| `MURF_API_KEY`                         | [murf.ai/api/dashboard](https://murf.ai/api/dashboard) | Yes      |
-| `DEEPGRAM_API_KEY`                     | [deepgram.com](https://deepgram.com)                   | Yes      |
-| `GOOGLE_API_KEY` (or `OPENAI_API_KEY`) | Depends on LLM choice                                  | Yes      |
-
-### Step 3: Install backend dependencies
-
-```bash
-cd backend
-uv sync
-uv run python src/agent.py download-files
+**`backend/.env.local`**
+```env
+LIVEKIT_URL=wss://your-livekit-project.livekit.cloud
+LIVEKIT_API_KEY=your_livekit_api_key
+LIVEKIT_API_SECRET=your_livekit_api_secret
+MURF_API_KEY=your_murf_api_key
+DEEPGRAM_API_KEY=your_deepgram_api_key
+GOOGLE_API_KEY=your_google_gemini_api_key
 ```
 
-### Step 4: Install frontend dependencies
-
-```bash
-cd frontend
-pnpm install
+**`frontend/.env.local`**
+```env
+LIVEKIT_URL=wss://your-livekit-project.livekit.cloud
+LIVEKIT_API_KEY=your_livekit_api_key
+LIVEKIT_API_SECRET=your_livekit_api_secret
+AGENT_NAME=suraksha-agent
 ```
 
-### Step 5: Run it
+### Step 3: Install & Launch
 
-**Option A - All-in-one (from repo root):**
-
+**Automated Startup:**
 ```bash
-# macOS/Linux
-chmod +x start_app.sh
-./start_app.sh
-
 # Windows (PowerShell)
 .\start_app.ps1
+
+# macOS / Linux
+chmod +x start_app.sh
+./start_app.sh
 ```
 
-**Option B - Separate terminals:**
-
+**Manual Startup:**
 ```bash
-# Terminal 1 — LiveKit Server
-livekit-server --dev
+# Terminal 1 — Backend Agent Worker
+cd backend
+uv sync
+uv run python src/agent.py dev
 
-# Terminal 2 — Backend agent
-cd backend && uv run python src/agent.py dev
-
-# Terminal 3 — Frontend
-cd frontend && pnpm dev
+# Terminal 2 — Next.js Web Client
+cd frontend
+pnpm install
+pnpm dev
 ```
 
-Then open **http://localhost:3000** in your browser.
-
-You should now see the voice agent UI. Click **Start talking**, allow microphone access, and speak — the agent will respond with Murf Falcon TTS. Ensure your backend and (if using Option B) LiveKit server are running.
+Open **http://localhost:3000** in your browser.
 
 ---
 
-## Deploy
+## 🌐 Deployment
 
-Want to deploy this beyond localhost? You'll need to deploy **two services**: the backend agent and the frontend. Both must use the same LiveKit project.
+### Backend Agent (Railway)
 
-> This is a two-service app — the backend agent and the frontend UI deploy separately. You'll need both running and connected to the same LiveKit project.
+1. Deploy the `backend/` directory to Railway as a Python service.
+2. Configure environment variables (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `MURF_API_KEY`, `DEEPGRAM_API_KEY`, `GOOGLE_API_KEY`).
+3. Set start command: `uv run python src/agent.py start`.
 
-### Backend (Python agent) — Deploy to Railway
+### Frontend Application (Vercel)
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/tIVCF1?referralCode=cNjn2P&utm_medium=integration&utm_source=template&utm_campaign=generic)
-
-Set these environment variables in Railway:
-
-- `MURF_API_KEY`
-- `DEEPGRAM_API_KEY`
-- `GOOGLE_API_KEY` or `OPENAI_API_KEY`
-- `LIVEKIT_URL`
-- `LIVEKIT_API_KEY`
-- `LIVEKIT_API_SECRET`
-
-The backend runs as a long-lived Python process that connects to LiveKit as an agent. Railway handles this well.
-
-### Frontend (Next.js) — Deploy to Vercel
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/murf-ai/murf-livekit-starter&root-directory=frontend&env=LIVEKIT_URL,LIVEKIT_API_KEY,LIVEKIT_API_SECRET&project-name=murf-voice-agent&repository-name=murf-voice-agent)
-
-Set these environment variables in Vercel:
-
-- `LIVEKIT_URL`
-- `LIVEKIT_API_KEY`
-- `LIVEKIT_API_SECRET`
-- `AGENT_NAME` (optional — for explicit agent dispatch)
-
-The frontend is a standard Next.js app. Point it at the same LiveKit instance your backend agent is connected to.
-
-### Connecting them
-
-The frontend and backend don't call each other directly — they both connect to **LiveKit**, which handles the real-time audio transport.
-
-1. Use the **same** `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` on both Railway and Vercel
-2. Set `AGENT_NAME=my-agent` on Vercel — this matches the `agent_name="my-agent"` registered in `backend/src/agent.py`
-3. Verify: Railway logs should show the agent connected to LiveKit. Open your Vercel URL, click **Start talking** — the agent should respond
-
-If the agent doesn't connect, double-check that both services point to the same LiveKit project and that the backend is running (check Railway logs).
+1. Import the `frontend/` directory into Vercel.
+2. Configure environment variables (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `AGENT_NAME=suraksha-agent`).
+3. Deploy application.
 
 ---
 
-## Change the Use Case
+## 🚀 Challenge Progress & Changelog
 
-The default system prompt makes this a **customer support agent**. You can change the agent’s behavior by editing the prompt.
+### 🚀 Challenge Progress
 
-**Where the prompt lives:** `backend/src/agent.py`- the `SYSTEM_PROMPT` constant (near the top of the file, after the imports). Change that string to change what your voice agent does.
+| Day | Status | Feature |
+|:---:|:---:|:---:|
+| Day 1 | ✅ Completed | Voice Agent Setup, System Persona & Glassmorphic UI |
+| Day 2 | ⏳ Coming Soon | TBD |
+| Day 3 | ⏳ Coming Soon | TBD |
+| Day 4 | ⏳ Coming Soon | TBD |
+| Day 5 | ⏳ Coming Soon | TBD |
+| Day 6 | ⏳ Coming Soon | TBD |
+| Day 7 | ⏳ Coming Soon | TBD |
+| Day 8 | ⏳ Coming Soon | TBD |
+| Day 9 | ⏳ Coming Soon | TBD |
+| Day 10 | ⏳ Coming Soon | Final Showcase |
 
-### Example prompts (copy-paste)
-
-**Customer Support (default):**
-
-```
-You are a friendly and efficient customer support agent for a tech company. Help users with account issues, billing questions, and product troubleshooting. Be concise, empathetic, and solution-oriented. If you don't know something, say so honestly and offer to escalate.
-```
-
-**Language Tutor:**
-
-```
-You are a patient and encouraging language tutor helping the user practice conversational Spanish. Speak primarily in Spanish but switch to English to explain grammar or vocabulary when needed. Correct mistakes gently and suggest better phrasing. Keep conversations natural and fun.
-```
-
-**AI Receptionist:**
-
-```
-You are a professional receptionist for a medical clinic. Help callers schedule appointments, answer questions about office hours and services, and take messages for doctors. Be warm but efficient. Ask for the caller's name and reason for calling upfront.
-```
-
-See the Configuration section below for voice, STT, and LLM options.
+### 📜 Day 1 Changelog
+- Initial Suraksha AI release for VoiceForBharat Challenge 2026.
+- Integrated Murf Falcon streaming TTS (`Anisha` Indian voice profile).
+- Configured LiveKit WebRTC transport pipeline.
+- Added Deepgram Nova-3 STT for speech recognition.
+- Implemented Google Gemini 3.5 Flash LLM with safety system prompt.
+- Designed glassmorphic UI with emergency radar visualizer.
 
 ---
 
-## Configuration
+## 🗺️ Future Roadmap
 
-### Murf voice
-
-Edit the `tts=murf.TTS(...)` call in `backend/src/agent.py`. Set the `voice` argument to any Murf voice ID. Examples:
-
-- `Anisha` — Indian English (female, default in this starter)
-- `Amara` — US English (female)
-- `Hazel` — UK English (female)
-- `Gordon` — US English (male)
-
-Browse all voices: [Murf Voice Library](https://murf.ai/api/docs/voices-styles/voice-library).
-
-### STT provider
-
-STT is configured in `backend/src/agent.py` in the `AgentSession(stt=...)` call. The default is Deepgram (`deepgram.STT(model="nova-3")`). You can swap to another LiveKit-compatible STT plugin if needed.
-
-### LLM (Gemini vs OpenAI)
-
-- **Gemini (default):** Set `GOOGLE_API_KEY` and use `llm=google.LLM(model="gemini-3.5-flash-lite")` in `agent.py`.
-- **OpenAI:** Set `OPENAI_API_KEY`, add the OpenAI plugin, and use the corresponding `llm=openai.LLM(...)` in `agent.py`.
-
-### Audio format
-
-Murf Falcon and LiveKit handle audio format internally. For advanced options, see [Murf API docs](https://murf.ai/api/docs) and [LiveKit docs](https://docs.livekit.io).
+- Multilingual Support: Indian regional languages (Hindi, Tamil, Bengali, Marathi, Gujarati).
+- Offline SMS Emergency Alerts: Fallback text message broadcast.
+- Disaster Telemetry: Integration with IMD weather alerts and CWC flood monitoring data.
+- Geolocation Assistance: Location-based emergency shelter recommendations.
 
 ---
 
-## Project Structure
+## 🏆 Challenge Details
 
-```
-murf-livekit-starter/
-├── backend/                 # Python voice agent (LiveKit Agents + Murf Falcon)
-│   ├── src/
-│   │   └── agent.py         # Agent entrypoint, pipeline (STT/LLM/TTS), system prompt
-│   ├── tests/               # Agent tests
-│   ├── .env.example         # Backend env template
-│   ├── pyproject.toml       # Python deps (uv)
-│   └── railway.toml         # Railway deploy config
-├── frontend/                # Next.js UI for voice sessions
-│   ├── app/
-│   │   ├── page.tsx         # Main page
-│   │   └── api/token/       # LiveKit token endpoint (dev)
-│   ├── components/          # UI (agents-ui, app config, theme)
-│   ├── app-config.ts        # Branding, title, button text, accent
-│   ├── .env.example         # Frontend env template
-│   └── package.json         # Node deps (pnpm)
-├── start_app.sh             # Start LiveKit + backend + frontend (macOS/Linux)
-├── start_app.ps1            # Start LiveKit + backend + frontend (Windows)
-├── README.md                # This file
-```
-
-For deeper documentation on each part, see:
-
-- [Backend Documentation](./backend/README.md) — agent pipeline, voice/LLM/STT configuration, testing, deployment
-- [Frontend Documentation](./frontend/README.md) — UI customization, visualizers, theming, component architecture
+- **Event**: VoiceForBharat Challenge 2026
+- **Track**: Disaster Response
+- **Goal**: Developing practical voice AI tools for emergency response in India.
 
 ---
 
-## Links
+## 🤝 Contributing
 
-- [Murf API Docs](https://murf.ai/api/docs)
-- [Murf Voice Library](https://murf.ai/api/docs/voices-styles/voice-library)
-- [LiveKit Docs](https://docs.livekit.io)
-- [Deepgram Docs](https://developers.deepgram.com)
-- [Murf Falcon Benchmarks](https://murf.ai/falcon/benchmarks)
-- [TTS Latency Benchmarker](https://github.com/sahilsgupta/tts-latency-benchmarker) — run your own p50/p95 tests across providers
-- [Murf Discord](https://discord.gg/FbKAy96Sz7)
-- [Murf Startup Incubator](https://murf.ai/api) — 50M free characters for startups
+Contributions are welcome. To contribute to Suraksha AI:
+
+1. Fork the repository.
+2. Create a feature branch (`git checkout -b feature/AmazingFeature`).
+3. Commit your changes (`git commit -m 'Add AmazingFeature'`).
+4. Push to the branch (`git push origin feature/AmazingFeature`).
+5. Open a Pull Request.
 
 ---
 
-## License
+## 💬 Support
 
-MIT
+For feedback, issues, or questions:
+- Open an issue on [GitHub Issues](https://github.com/iam-ayushraj05/suraksha-ai/issues).
+- Reach out via GitHub.
+
+---
+
+## ⭐ Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=iam-ayushraj05/suraksha-ai&type=Date)](https://star-history.com/#iam-ayushraj05/suraksha-ai&Date)
+
+---
+
+## 📜 Built With & Acknowledgements
+
+Special thanks to the open-source projects and platforms powering Suraksha AI:
+
+- **[Murf AI](https://murf.ai)** — Streaming Murf Falcon TTS API
+- **[LiveKit](https://livekit.io)** — Real-time WebRTC infrastructure & Agents SDK
+- **[Deepgram](https://deepgram.com)** — Real-time speech recognition
+- **[Google Gemini](https://ai.google.dev)** — Language model reasoning
+- **VoiceForBharat Challenge** — Organizing the AI hackathon
+
+---
+
+## ⚠️ Disclaimer
+
+Suraksha AI is a hackathon and educational project. It is designed to provide general disaster preparedness guidance and should not replace official instructions from emergency authorities such as NDMA, NDRF, IMD, or local government agencies during real emergencies.
+
+---
+
+## 📄 License
+
+Distributed under the MIT License. See `LICENSE` for details.
+
+---
+
+## 👨‍💻 Author
+
+**Ayush Raj**
+- GitHub: [@iam-ayushraj05](https://github.com/iam-ayushraj05)
+- Project: **Suraksha AI** — VoiceForBharat Challenge 2026

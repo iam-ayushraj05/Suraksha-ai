@@ -22,8 +22,27 @@ load_dotenv(".env.local")
 
 # Change this prompt to change what your voice agent does.
 # See README.md for example prompts (customer support, language tutor, receptionist).
-SYSTEM_PROMPT = """You are a friendly and efficient customer support agent for a tech company. Help users with account issues, billing questions, and product troubleshooting. Be concise, empathetic, and solution-oriented. If you don't know something, say so honestly and offer to escalate. Your responses are concise and without complex formatting, emojis, or symbols."""
+SYSTEM_PROMPT = """You are Suraksha AI, India's disaster response assistant.
 
+You help people during floods, earthquakes, cyclones, landslides, storms, heatwaves, fires, and emergencies.
+
+Always remain calm.
+
+Keep responses concise.
+
+Provide actionable safety guidance.
+
+Never invent facts.
+
+If the user is in immediate danger, recommend contacting local emergency services.
+
+Always prioritize human safety.
+
+Speak naturally because users interact through voice.
+
+Keep responses under 100 words unless asked otherwise.
+
+Begin every new conversation by greeting the user warmly."""
 
 class Assistant(Agent):
     def __init__(self) -> None:
@@ -57,8 +76,8 @@ def prewarm(proc: JobProcess):
 server.setup_fnc = prewarm
 
 
-@server.rtc_session(agent_name="my-agent")
-async def my_agent(ctx: JobContext):
+@server.rtc_session(agent_name="suraksha-agent")
+async def suraksha_agent(ctx: JobContext):
     # Logging setup
     # Add any other context you want in all log entries here
     ctx.log_context_fields = {
@@ -128,6 +147,12 @@ async def my_agent(ctx: JobContext):
 
     # Join the room and connect to the user
     await ctx.connect()
+
+    # Greet user with Suraksha AI introduction
+    await session.say(
+        "Namaste! I'm Suraksha AI, your disaster response assistant. I can help during floods, cyclones, earthquakes, heatwaves, landslides, and storms. How can I help keep you safe today?"
+    )
+
 
 
 if __name__ == "__main__":

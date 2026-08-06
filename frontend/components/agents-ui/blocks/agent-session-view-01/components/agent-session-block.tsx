@@ -156,7 +156,7 @@ export interface AgentSessionView_01Props {
 }
 
 export function AgentSessionView_01({
-  preConnectMessage = 'Agent is listening, ask it a question',
+  preConnectMessage = 'Connecting to Suraksha AI...',
   supportsChatInput = true,
   supportsVideoInput = true,
   supportsScreenShare = true,
@@ -198,15 +198,66 @@ export function AgentSessionView_01({
     }
   }, [messages]);
 
+  const getStatusText = () => {
+    if (!session.isConnected) return 'Connecting to Suraksha AI...';
+    switch (agentState) {
+      case 'connecting':
+      case 'initializing':
+        return 'Connecting to Suraksha AI...';
+      case 'listening':
+        return 'Listening...';
+      case 'thinking':
+        return 'Analyzing your situation...';
+      case 'speaking':
+        return 'Providing guidance...';
+      default:
+        return 'Listening...';
+    }
+  };
+
+  const statusText = getStatusText();
+
   return (
     <section
       ref={ref}
       className={cn('bg-background relative z-10 h-full w-full overflow-hidden', className)}
       {...props}
     >
-      <Fade top className="absolute inset-x-4 top-0 z-10 h-40" />
-      {/* transcript */}
+      <Fade top className="absolute inset-x-4 top-0 z-10 h-32" />
 
+      {/* Live Status Header Badge */}
+      <div className="absolute top-20 left-1/2 z-40 -translate-x-1/2">
+        <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-slate-950/80 px-4 py-2 shadow-2xl backdrop-blur-xl">
+          {agentState === 'listening' ? (
+            <span className="relative flex size-2.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-500 opacity-75" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-blue-500" />
+            </span>
+          ) : agentState === 'thinking' ? (
+            <span className="flex items-center gap-1">
+              <span className="size-1.5 animate-bounce rounded-full bg-amber-400 [animation-delay:-0.3s]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-amber-400 [animation-delay:-0.15s]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-amber-400" />
+            </span>
+          ) : agentState === 'speaking' ? (
+            <span className="flex items-end gap-0.5 h-3.5">
+              <span className="w-0.5 h-2.5 animate-pulse bg-emerald-400" />
+              <span className="w-0.5 h-3.5 animate-pulse bg-emerald-400 [animation-delay:0.2s]" />
+              <span className="w-0.5 h-1.5 animate-pulse bg-emerald-400 [animation-delay:0.4s]" />
+            </span>
+          ) : (
+            <span className="relative flex size-2.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-500 opacity-75" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-blue-500" />
+            </span>
+          )}
+          <span className="text-xs font-bold tracking-wide text-white">
+            {statusText}
+          </span>
+        </div>
+      </div>
+
+      {/* transcript */}
       <div className="absolute top-0 bottom-[135px] flex w-full flex-col md:bottom-[170px]">
         <AnimatePresence>
           {chatOpen && (
@@ -217,12 +268,13 @@ export function AgentSessionView_01({
               <AgentChatTranscript
                 agentState={agentState}
                 messages={messages}
-                className="mx-auto w-full max-w-2xl [&_.is-user>div]:rounded-[22px] [&>div>div]:px-4 [&>div>div]:pt-40 md:[&>div>div]:px-6"
+                className="mx-auto w-full max-w-2xl [&_.is-user>div]:rounded-[22px] [&>div>div]:px-4 [&>div>div]:pt-32 md:[&>div>div]:px-6"
               />
             </motion.div>
           )}
         </AnimatePresence>
       </div>
+
       {/* Tile layout */}
       <TileLayout
         chatOpen={chatOpen}
@@ -236,12 +288,13 @@ export function AgentSessionView_01({
         audioVisualizerGridColumnCount={audioVisualizerGridColumnCount}
         audioVisualizerWaveLineWidth={audioVisualizerWaveLineWidth}
       />
-      {/* Bottom */}
+
+      {/* Bottom Controls & Footer */}
       <motion.div
         {...BOTTOM_VIEW_MOTION_PROPS}
         className="absolute inset-x-3 bottom-0 z-50 md:inset-x-12"
       >
-        {/* Pre-connect message */}
+        {/* Shimmer / Status message */}
         {isPreConnectBufferEnabled && (
           <AnimatePresence>
             {messages.length === 0 && (
@@ -250,14 +303,15 @@ export function AgentSessionView_01({
                 duration={2}
                 aria-hidden={messages.length > 0}
                 {...SHIMMER_MOTION_PROPS}
-                className="pointer-events-none mx-auto block w-full max-w-2xl pb-4 text-center text-sm font-semibold"
+                className="pointer-events-none mx-auto block w-full max-w-2xl pb-3 text-center text-sm font-bold text-blue-600 dark:text-blue-400"
               >
-                {preConnectMessage}
+                {statusText}
               </MotionMessage>
             )}
           </AnimatePresence>
         )}
-        <div className="bg-background relative mx-auto max-w-2xl pb-3 md:pb-12">
+
+        <div className="bg-background relative mx-auto max-w-2xl pb-2 md:pb-6">
           <Fade bottom className="absolute inset-x-0 top-0 h-4 -translate-y-full" />
           <AgentControlBar
             variant="livekit"
@@ -267,6 +321,9 @@ export function AgentSessionView_01({
             onDisconnect={session.end}
             onIsChatOpenChange={setChatOpen}
           />
+          <div className="mt-2 text-center text-[11px] font-medium text-muted-foreground">
+            Built by Ayush Raj • VoiceForBharat Challenge 2026 • Murf Falcon, LiveKit & Gemini
+          </div>
         </div>
       </motion.div>
     </section>
