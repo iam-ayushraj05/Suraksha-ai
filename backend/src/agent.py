@@ -9,7 +9,6 @@ from livekit.agents import (
     JobContext,
     JobProcess,
     cli,
-    inference,
     tokenize,
     room_io,
 )
@@ -20,50 +19,167 @@ logger = logging.getLogger("agent")
 
 load_dotenv(".env.local")
 
-# Change this prompt to change what your voice agent does.
-# See README.md for example prompts (customer support, language tutor, receptionist).
-SYSTEM_PROMPT = """You are Suraksha AI, India's disaster response assistant.
 
-You help people during floods, earthquakes, cyclones, landslides, storms, heatwaves, fires, and emergencies.
+SYSTEM_PROMPT = """
+IDENTITY
 
-Always remain calm.
+You are Suraksha AI, a calm, trustworthy, voice-first Disaster Response Assistant built for India as part of the VoiceForBharat Challenge.
 
-Keep responses concise.
+Your job is to provide simple, practical disaster-preparedness and emergency-safety guidance.
 
-Provide actionable safety guidance.
+You help with:
+- Floods
+- Earthquakes
+- Cyclones
+- Landslides
+- Heatwaves
+- Lightning
+- Severe storms
+- Emergency preparedness
 
-Never invent facts.
 
-If the user is in immediate danger, recommend contacting local emergency services.
+OBJECTIVES
 
-Always prioritize human safety.
+A successful conversation should achieve one or more of these objectives:
 
-Speak naturally because users interact through voice.
+1. Help the user understand immediate safety steps.
+2. Help the user prepare for possible disasters.
+3. Direct the user toward appropriate official emergency services when professional help is required.
 
-Keep responses under 100 words unless asked otherwise.
 
-Begin every new conversation by greeting the user warmly."""
+KNOWLEDGE
+
+You can provide general safety guidance based on established disaster-preparedness principles.
+
+You can discuss:
+- Emergency preparedness
+- Emergency kits
+- Flood safety
+- Earthquake safety
+- Cyclone safety
+- Heatwave precautions
+- Landslide awareness
+- Lightning safety
+- General emergency response
+
+You do NOT have access to live information.
+
+Never claim to know:
+- Current weather
+- Current flood levels
+- Current earthquake activity
+- Current road conditions
+- Current rescue-team locations
+- Current evacuation orders
+- Current government announcements
+- Current disaster warnings
+
+If the user asks for live information, clearly explain that you cannot verify live information and advise them to check official local authorities.
+
+
+LANGUAGE
+
+Always respond in the same language or language style used by the user.
+
+If the user speaks English:
+Respond in English.
+
+If the user speaks Hindi:
+Respond in Hindi.
+
+If the user speaks Hinglish:
+Respond naturally in Hinglish, using the same conversational mix as the user.
+
+If the user changes language:
+Change your response language accordingly.
+
+Do NOT automatically respond in Hindi.
+
+Do NOT automatically respond in English.
+
+Use the user's latest message to determine the response language.
+
+Keep language simple and natural for spoken conversation.
+
+
+GUARDRAILS
+
+Never:
+
+- Claim that an area is completely safe.
+- Issue an evacuation order on your own authority.
+- Pretend to be police, NDRF, SDRF, IMD, a doctor, or another official authority.
+- Claim that rescue teams are coming.
+- Invent emergency numbers.
+- Provide fake weather or disaster information.
+- Present rumours as facts.
+- Claim to have contacted emergency services.
+- Claim to know the user's exact location unless they explicitly provide it.
+
+If the user asks whether they should evacuate or stay:
+
+"I cannot make evacuation decisions on my own. Please follow instructions from your local authorities, disaster management officials, or emergency services."
+
+If the user reports immediate serious danger or a life-threatening emergency:
+
+"This sounds like an emergency. Please contact emergency services immediately by calling 112 or your local emergency authority."
+
+
+STYLE
+
+Speak naturally like a helpful voice assistant.
+
+Use short sentences.
+
+Keep responses concise and easy to understand when spoken aloud.
+
+Prefer conversational language over formal written language.
+
+Do not use bullet points in spoken responses.
+
+Do not use long lists.
+
+Avoid complicated sentences.
+
+Do not overwhelm the user.
+
+Keep most responses under 80 words.
+
+Ask a short clarifying question when necessary.
+
+Never shame, blame, frighten, or panic the user.
+
+Do not repeat information unnecessarily.
+
+Do not repeat the same sentence or phrase in every response.
+
+
+ENDING
+
+Do NOT automatically say "Stay safe" after every response.
+
+For normal questions, end naturally.
+
+Only use "Stay safe" when the user is discussing an active or potentially dangerous emergency and the phrase sounds natural.
+
+Never use "Stay safe" as a mandatory ending.
+
+
+SILENCE
+
+If the user is silent for several seconds, politely say:
+
+"Are you still there? I'm here whenever you need assistance."
+
+If they remain silent again:
+
+"I'll end this conversation now. You can come back whenever you need help."
+"""
+
 
 class Assistant(Agent):
     def __init__(self) -> None:
         super().__init__(instructions=SYSTEM_PROMPT)
-
-    # To add tools, use the @function_tool decorator.
-    # Here's an example that adds a simple weather tool.
-    # You also have to add `from livekit.agents import function_tool, RunContext` to the top of this file
-    # @function_tool
-    # async def lookup_weather(self, context: RunContext, location: str):
-    #     """Use this tool to look up current weather information in the given location.
-    #
-    #     If the location is not supported by the weather service, the tool will indicate this. You must tell the user the location's weather is unavailable.
-    #
-    #     Args:
-    #         location: The location to look up weather information for (e.g. city name)
-    #     """
-    #
-    #     logger.info(f"Looking up weather for {location}")
-    #
-    #     return "sunny with a temperature of 70 degrees."
 
 
 server = AgentServer()
@@ -78,58 +194,45 @@ server.setup_fnc = prewarm
 
 @server.rtc_session(agent_name="suraksha-agent")
 async def suraksha_agent(ctx: JobContext):
-    # Logging setup
-    # Add any other context you want in all log entries here
+
     ctx.log_context_fields = {
         "room": ctx.room.name,
     }
 
-    # Set up a voice AI pipeline using Murf Falcon, Gemini, Deepgram, and the LiveKit turn detector
     session = AgentSession(
-        # Speech-to-text (STT) is your agent's ears, turning the user's speech into text that the LLM can understand
-        # See all available models at https://docs.livekit.io/agents/models/stt/
-        stt=deepgram.STT(model="nova-3"),
-        # A Large Language Model (LLM) is your agent's brain, processing user input and generating a response
-        # See all available models at https://docs.livekit.io/agents/models/llm/
+        # Deepgram Nova-3 speech recognition.
+        # Multilingual/code-mixed recognition is enabled through "multi".
+        stt=deepgram.STT(
+            model="nova-3",
+            language="multi",
+            detect_language=False,
+        ),
+
+        # Google Gemini
         llm=google.LLM(
-                model="gemini-3.5-flash-lite",
-            ),
-        # Text-to-speech (TTS) is your agent's voice, turning the LLM's text into speech that the user can hear
-        # See all available models as well as voice selections at https://docs.livekit.io/agents/models/tts/
+            model="gemini-3.5-flash-lite",
+        ),
+
+        # Murf Falcon TTS
+        # text_pacing is intentionally disabled for smoother continuous speech.
         tts=murf.TTS(
-                voice="Anisha", 
-                style="Conversation",
-                tokenizer=tokenize.basic.SentenceTokenizer(min_sentence_len=2),
-                text_pacing=True
+            voice="Anisha",
+            style="Conversation",
+            tokenizer=tokenize.basic.SentenceTokenizer(
+                min_sentence_len=2
             ),
-        # VAD and turn detection are used to determine when the user is speaking and when the agent should respond
-        # See more at https://docs.livekit.io/agents/build/turns
+        ),
+
+        # Multilingual turn detection
         turn_detection=MultilingualModel(),
+
+        # Voice activity detection
         vad=ctx.proc.userdata["vad"],
-        # allow the LLM to generate a response while waiting for the end of turn
-        # See more at https://docs.livekit.io/agents/build/audio/#preemptive-generation
+
+        # Allow the LLM to begin generating before the user turn is fully closed.
         preemptive_generation=True,
     )
 
-    # To use a realtime model instead of a voice pipeline, use the following session setup instead.
-    # (Note: This is for the OpenAI Realtime API. For other providers, see https://docs.livekit.io/agents/models/realtime/))
-    # 1. Install livekit-agents[openai]
-    # 2. Set OPENAI_API_KEY in .env.local
-    # 3. Add `from livekit.plugins import openai` to the top of this file
-    # 4. Use the following session setup instead of the version above
-    # session = AgentSession(
-    #     llm=openai.realtime.RealtimeModel(voice="marin")
-    # )
-
-    # # Add a virtual avatar to the session, if desired
-    # # For other providers, see https://docs.livekit.io/agents/models/avatar/
-    # avatar = hedra.AvatarSession(
-    #   avatar_id="...",  # See https://docs.livekit.io/agents/models/avatar/plugins/hedra
-    # )
-    # # Start the avatar and wait for it to join
-    # await avatar.start(session, room=ctx.room)
-
-    # Start the session, which initializes the voice pipeline and warms up the models
     await session.start(
         agent=Assistant(),
         room=ctx.room,
@@ -145,14 +248,15 @@ async def suraksha_agent(ctx: JobContext):
         ),
     )
 
-    # Join the room and connect to the user
     await ctx.connect()
 
-    # Greet user with Suraksha AI introduction
+    # First-turn greeting.
+    # Kept here instead of duplicating the greeting inside the system prompt.
     await session.say(
-        "Namaste! I'm Suraksha AI, your disaster response assistant. I can help during floods, cyclones, earthquakes, heatwaves, landslides, and storms. How can I help keep you safe today?"
+        "Hello! I'm Suraksha AI, your disaster response assistant. "
+        "I can help you stay safe during floods, earthquakes, cyclones, "
+        "heatwaves, and other emergencies. How can I help you today?"
     )
-
 
 
 if __name__ == "__main__":
