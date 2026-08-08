@@ -1,167 +1,142 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, type MotionProps, motion } from 'motion/react';
-import { useAgent, useSessionContext, useSessionMessages } from '@livekit/components-react';
-import { AgentChatTranscript } from '@/components/agents-ui/agent-chat-transcript';
-import {
-  AgentControlBar,
-  type AgentControlBarControls,
-} from '@/components/agents-ui/agent-control-bar';
-import { Shimmer } from '@/components/ai-elements/shimmer';
+import React, { useEffect, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useAgent, useSessionContext } from '@livekit/components-react';
+import type { ReceivedMessage } from '@livekit/components-react';
+import { AgentControlBar, type AgentControlBarControls } from '@/components/agents-ui/agent-control-bar';
 import { cn } from '@/lib/shadcn/utils';
-import { TileLayout } from './tile-view';
+import { Shield, Mic, MessageSquare, Loader, Sparkles, AlertTriangle } from 'lucide-react';
 
-const MotionMessage = motion.create(Shimmer);
+// ─── Waveform data (pre-computed, high-performance) ─────────────────────────
 
-const BOTTOM_VIEW_MOTION_PROPS: MotionProps = {
-  variants: {
-    visible: {
-      opacity: 1,
-      translateY: '0%',
-    },
-    hidden: {
-      opacity: 0,
-      translateY: '100%',
-    },
-  },
-  initial: 'hidden',
-  animate: 'visible',
-  exit: 'hidden',
-  transition: {
-    duration: 0.3,
-    delay: 0.5,
-    ease: 'easeOut',
-  },
-};
+const WAVEFORM_HEIGHTS = [
+  12, 22, 36, 52, 66, 78, 86, 92, 88, 95, 80, 93, 96, 98, 96, 92, 80, 95, 88, 92, 86, 78, 66, 52, 36, 24, 16, 10,
+];
 
-const CHAT_MOTION_PROPS: MotionProps = {
-  variants: {
-    hidden: {
-      opacity: 0,
-      transition: {
-        ease: 'easeOut',
-        duration: 0.3,
-      },
-    },
-    visible: {
-      opacity: 1,
-      transition: {
-        delay: 0.2,
-        ease: 'easeOut',
-        duration: 0.3,
-      },
-    },
-  },
-  initial: 'hidden',
-  animate: 'visible',
-  exit: 'hidden',
-};
+const LISTEN_DURATIONS = [
+  1.9, 2.2, 1.7, 2.4, 1.8, 2.1, 1.6, 2.3, 2.0, 1.8, 2.2, 1.7, 2.4, 1.9, 2.1, 1.8, 2.3, 1.7, 2.0, 2.2, 1.8, 2.1, 1.6, 2.3, 1.9, 2.0, 1.7, 2.2,
+];
 
-const SHIMMER_MOTION_PROPS: MotionProps = {
-  variants: {
-    visible: {
-      opacity: 1,
-      transition: {
-        ease: 'easeIn',
-        duration: 0.5,
-        delay: 0.8,
-      },
-    },
-    hidden: {
-      opacity: 0,
-      transition: {
-        ease: 'easeIn',
-        duration: 0.5,
-        delay: 0,
-      },
-    },
-  },
-  initial: 'hidden',
-  animate: 'visible',
-  exit: 'hidden',
-};
+const SPEAK_DURATIONS = [
+  0.75, 0.60, 0.85, 0.65, 0.80, 0.55, 0.90, 0.70, 0.65, 0.85, 0.75, 0.60, 0.90, 0.70, 0.80, 0.65, 0.55, 0.85, 0.75, 0.60, 0.80, 0.70, 0.65, 0.90, 0.75, 0.60, 0.85, 0.70,
+];
 
-interface FadeProps {
-  top?: boolean;
-  bottom?: boolean;
-  className?: string;
-}
+const BAR_DELAYS = WAVEFORM_HEIGHTS.map((_, i) => `${(i * 0.07).toFixed(2)}s`);
 
-export function Fade({ top = false, bottom = false, className }: FadeProps) {
+type WaveState = 'listening' | 'speaking' | 'thinking' | 'connecting';
+
+function SurakshaVoiceWaveform({ state }: { state: WaveState }) {
+  const isSpeaking = state === 'speaking';
+  const isThinking = state === 'thinking';
+  const isConnecting = state === 'connecting';
+
+  const barColor = isSpeaking
+    ? '#10B981' // emerald-500 — active speaking indicator
+    : isThinking
+    ? '#F59E0B' // amber-400 — processing status
+    : '#3B82F6'; // blue-500 — calm listening status
+
+  const getBarStyle = (i: number): React.CSSProperties => ({
+    width: '3.5px',
+    height: `${isThinking || isConnecting ? 18 : WAVEFORM_HEIGHTS[i]}%`,
+    borderRadius: '999px',
+    flexShrink: 0,
+    transformOrigin: 'center',
+    backgroundColor: barColor,
+    opacity: isThinking || isConnecting ? 0.4 : isSpeaking ? 0.95 : 0.75,
+    animationName: isSpeaking ? 'waveform-speak' : isThinking || isConnecting ? 'waveform-think' : 'waveform-listen',
+    animationDuration: isSpeaking ? `${SPEAK_DURATIONS[i]}s` : isThinking || isConnecting ? '2.5s' : `${LISTEN_DURATIONS[i]}s`,
+    animationDelay: BAR_DELAYS[i],
+    animationTimingFunction: 'ease-in-out',
+    animationIterationCount: 'infinite',
+  });
+
   return (
     <div
-      className={cn(
-        'from-background pointer-events-none h-4 bg-linear-to-b to-transparent',
-        top && 'bg-linear-to-b',
-        bottom && 'bg-linear-to-t',
-        className
-      )}
-    />
+      style={{ display: 'flex', alignItems: 'center', gap: '4px', height: '64px' }}
+      aria-hidden="true"
+    >
+      {WAVEFORM_HEIGHTS.map((_, i) => (
+        <div key={i} style={getBarStyle(i)} />
+      ))}
+    </div>
+  );
+}
+
+// ─── Status indicator pills ──────────────────────────────────────────────────
+
+function ListeningIndicator() {
+  return (
+    <div className="flex items-center gap-2" role="status" aria-live="polite">
+      <span className="relative flex size-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
+        <span className="relative inline-flex size-2 rounded-full bg-blue-500" />
+      </span>
+      <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400">Listening to you</span>
+    </div>
+  );
+}
+
+function SpeakingIndicator() {
+  return (
+    <div className="flex items-center gap-2" role="status" aria-live="polite">
+      <span className="relative flex size-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+        <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+      </span>
+      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Suraksha AI is speaking</span>
+    </div>
+  );
+}
+
+function ThinkingIndicator() {
+  return (
+    <div className="flex items-center gap-2" role="status" aria-live="polite">
+      <span className="relative flex size-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+        <span className="relative inline-flex size-2 rounded-full bg-amber-500" />
+      </span>
+      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Suraksha AI is thinking</span>
+    </div>
+  );
+}
+
+function ConnectingIndicator() {
+  return (
+    <div className="flex items-center gap-2" role="status" aria-live="polite">
+      <Loader className="size-3.5 animate-spin text-slate-400" />
+      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Connecting...</span>
+    </div>
   );
 }
 
 export interface AgentSessionView_01Props {
-  /**
-   * Message shown above the controls before the first chat message is sent.
-   *
-   * @default 'Agent is listening, ask it a question'
-   */
+  messages?: ReceivedMessage[];
   preConnectMessage?: string;
-  /**
-   * Enables or disables the chat toggle and transcript input controls.
-   *
-   * @default true
-   */
   supportsChatInput?: boolean;
-  /**
-   * Enables or disables camera controls in the bottom control bar.
-   *
-   * @default true
-   */
   supportsVideoInput?: boolean;
-  /**
-   * Enables or disables screen sharing controls in the bottom control bar.
-   *
-   * @default true
-   */
   supportsScreenShare?: boolean;
-  /**
-   * Shows a pre-connect buffer state with a shimmer message before messages appear.
-   *
-   * @default true
-   */
   isPreConnectBufferEnabled?: boolean;
-
-  /** Selects the visualizer style rendered in the main tile area. */
   audioVisualizerType?: 'bar' | 'wave' | 'grid' | 'radial' | 'aura';
-  /** Primary hex color used by supported audio visualizer variants. */
   audioVisualizerColor?: `#${string}`;
-  /** Hue shift intensity used by certain visualizers. */
   audioVisualizerColorShift?: number;
-  /** Number of bars to render when `audioVisualizerType` is `bar`. */
   audioVisualizerBarCount?: number;
-  /** Number of rows in the visualizer when `audioVisualizerType` is `grid`. */
   audioVisualizerGridRowCount?: number;
-  /** Number of columns in the visualizer when `audioVisualizerType` is `grid`. */
   audioVisualizerGridColumnCount?: number;
-  /** Number of radial bars when `audioVisualizerType` is `radial`. */
   audioVisualizerRadialBarCount?: number;
-  /** Base radius of the radial visualizer when `audioVisualizerType` is `radial`. */
   audioVisualizerRadialRadius?: number;
-  /** Stroke width of the wave path when `audioVisualizerType` is `wave`. */
   audioVisualizerWaveLineWidth?: number;
-  /** Optional class name merged onto the outer `<section>` container. */
   className?: string;
 }
 
 export function AgentSessionView_01({
+  messages = [],
   preConnectMessage = 'Connecting to Suraksha AI...',
   supportsChatInput = true,
-  supportsVideoInput = true,
-  supportsScreenShare = true,
+  supportsVideoInput = false,
+  supportsScreenShare = false,
   isPreConnectBufferEnabled = true,
-
   audioVisualizerType,
   audioVisualizerColor,
   audioVisualizerColorShift,
@@ -176,156 +151,237 @@ export function AgentSessionView_01({
   ...props
 }: React.ComponentProps<'section'> & AgentSessionView_01Props) {
   const session = useSessionContext();
-  const { messages } = useSessionMessages(session);
-  const [chatOpen, setChatOpen] = useState(false);
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { state: agentState } = useAgent();
 
   const controls: AgentControlBarControls = {
     leave: true,
     microphone: true,
-    chat: supportsChatInput,
-    camera: supportsVideoInput,
-    screenShare: supportsScreenShare,
+    chat: false,
+    camera: false,
+    screenShare: false,
   };
 
+  // Auto scroll transcript helper
   useEffect(() => {
-    const lastMessage = messages.at(-1);
-    const lastMessageIsLocal = lastMessage?.from?.isLocal === true;
-
-    if (scrollAreaRef.current && lastMessageIsLocal) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+    if (scrollContainerRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
+      const isNearBottom = scrollHeight - scrollTop - clientHeight < 150;
+      if (isNearBottom || messages.length <= 1) {
+        scrollContainerRef.current.scrollTo({
+          top: scrollContainerRef.current.scrollHeight,
+          behavior: 'smooth',
+        });
+      }
     }
   }, [messages]);
 
-  const getStatusText = () => {
-    if (!session.isConnected) return 'Connecting to Suraksha AI...';
+  // Derived state mapping
+  const getWaveState = (): WaveState => {
+    if (!session.isConnected) return 'connecting';
     switch (agentState) {
+      case 'speaking': return 'speaking';
+      case 'thinking': return 'thinking';
       case 'connecting':
-      case 'initializing':
-        return 'Connecting to Suraksha AI...';
-      case 'listening':
-        return 'Listening...';
-      case 'thinking':
-        return 'Analyzing your situation...';
-      case 'speaking':
-        return 'Providing guidance...';
-      default:
-        return 'Listening...';
+      case 'initializing': return 'connecting';
+      default: return 'listening';
     }
   };
 
-  const statusText = getStatusText();
+  const waveState = getWaveState();
+
+  const renderStatusIndicator = () => {
+    if (!session.isConnected) return <ConnectingIndicator />;
+    switch (agentState) {
+      case 'connecting':
+      case 'initializing': return <ConnectingIndicator />;
+      case 'listening': return <ListeningIndicator />;
+      case 'thinking': return <ThinkingIndicator />;
+      case 'speaking': return <SpeakingIndicator />;
+      default: return <ListeningIndicator />;
+    }
+  };
+
+  const getOrbGlowClass = () => {
+    if (!session.isConnected) return 'shadow-[0_0_40px_rgba(148,163,184,0.15)] border-slate-800';
+    switch (agentState) {
+      case 'speaking': return 'shadow-[0_0_50px_rgba(16,185,129,0.3)] border-emerald-500/20';
+      case 'thinking': return 'shadow-[0_0_40px_rgba(245,158,11,0.25)] border-amber-500/20';
+      default: return 'shadow-[0_0_50px_rgba(59,130,246,0.3)] border-blue-500/20';
+    }
+  };
 
   return (
     <section
       ref={ref}
-      className={cn('bg-background relative z-10 h-full w-full overflow-hidden', className)}
+      className={cn('relative z-10 min-h-screen w-full bg-[#050A14] text-white flex flex-col justify-between', className)}
       {...props}
     >
-      <Fade top className="absolute inset-x-4 top-0 z-10 h-32" />
+      {/* Background radial overlays */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute top-[-10%] left-[20%] size-[600px] rounded-full bg-blue-900/10 blur-[130px]" />
+        <div className="absolute bottom-[10%] right-[10%] size-[500px] rounded-full bg-indigo-900/5 blur-[120px]" />
+      </div>
 
-      {/* Live Status Header Badge */}
-      <div className="absolute top-20 left-1/2 z-40 -translate-x-1/2">
-        <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-slate-950/80 px-4 py-2 shadow-2xl backdrop-blur-xl">
-          {agentState === 'listening' ? (
-            <span className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-500 opacity-75" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-blue-500" />
-            </span>
-          ) : agentState === 'thinking' ? (
-            <span className="flex items-center gap-1">
-              <span className="size-1.5 animate-bounce rounded-full bg-amber-400 [animation-delay:-0.3s]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-amber-400 [animation-delay:-0.15s]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-amber-400" />
-            </span>
-          ) : agentState === 'speaking' ? (
-            <span className="flex items-end gap-0.5 h-3.5">
-              <span className="w-0.5 h-2.5 animate-pulse bg-emerald-400" />
-              <span className="w-0.5 h-3.5 animate-pulse bg-emerald-400 [animation-delay:0.2s]" />
-              <span className="w-0.5 h-1.5 animate-pulse bg-emerald-400 [animation-delay:0.4s]" />
-            </span>
-          ) : (
-            <span className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-500 opacity-75" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-blue-500" />
-            </span>
-          )}
-          <span className="text-xs font-bold tracking-wide text-white">
-            {statusText}
-          </span>
+      {/* ─── HEADER ────────────────────────────────────────────────────────── */}
+      <header className="relative z-20 w-full border-b border-slate-900/60 bg-[#050A14]/70 backdrop-blur-md py-4 px-6 flex justify-between items-center shrink-0">
+        <div className="flex items-center gap-2">
+          <Shield className="size-4.5 text-blue-400" />
+          <span className="text-sm font-black tracking-wider">SURAKSHA AI</span>
+        </div>
+        <div className="rounded-full border border-slate-900 bg-slate-950/80 px-4 py-1.5 backdrop-blur-md flex items-center gap-2">
+          {renderStatusIndicator()}
+        </div>
+      </header>
+
+      {/* ─── MAIN TWO-COLUMN LAYOUT ────────────────────────────────────────── */}
+      <div className="flex-grow w-full max-w-6xl mx-auto px-6 py-6 md:py-10 grid grid-cols-1 md:grid-cols-12 gap-8 overflow-hidden min-h-0">
+        
+        {/* Left Column: Visualizer & Orb */}
+        <div className="md:col-span-5 flex flex-col items-center justify-center gap-6 text-center select-none shrink-0 md:border-r md:border-slate-900/40 md:pr-8">
+          {/* Breathing Orb */}
+          <div className="relative flex items-center justify-center">
+            {/* Pulsing ring overlays */}
+            <div className={cn('absolute size-36 rounded-full border bg-slate-950/50 backdrop-blur-2xl transition-all duration-700 ease-in-out', getOrbGlowClass())} />
+            
+            {/* Visual state change icons */}
+            <div className="relative z-10 flex size-20 items-center justify-center rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 shadow-2xl">
+              {waveState === 'thinking' ? (
+                <Sparkles className="size-8 text-amber-400 animate-pulse" />
+              ) : waveState === 'speaking' ? (
+                <Shield className="size-8 text-emerald-400" />
+              ) : waveState === 'connecting' ? (
+                <Loader className="size-8 text-slate-500 animate-spin" />
+              ) : (
+                <Mic className="size-8 text-blue-400" />
+              )}
+            </div>
+          </div>
+
+          {/* Text labels under orb */}
+          <div className="flex flex-col gap-1.5">
+            <h2 className="text-lg font-bold text-white tracking-tight">
+              {waveState === 'speaking'
+                ? 'Suraksha AI is speaking'
+                : waveState === 'thinking'
+                ? 'Analyzing request'
+                : waveState === 'connecting'
+                ? 'Connecting session...'
+                : 'Listening to you'}
+            </h2>
+            <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+              {waveState === 'speaking'
+                ? 'Please listen to instructions carefully.'
+                : waveState === 'thinking'
+                ? 'Formulating response guidance...'
+                : waveState === 'connecting'
+                ? 'Readying voice channels.'
+                : 'Speak clearly in English, Hindi, or Hinglish.'}
+            </p>
+          </div>
+
+          {/* Voice wave visualizer bars */}
+          <div className="w-full max-w-xs flex justify-center mt-2 h-16 overflow-hidden">
+            <SurakshaVoiceWaveform state={waveState} />
+          </div>
+        </div>
+
+        {/* Right Column: Live Transcript Panel */}
+        <div className="md:col-span-7 flex flex-col min-h-0 h-[380px] md:h-full">
+          <div className="flex items-center justify-between mb-3 shrink-0">
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-2">
+              <MessageSquare className="size-3.5" />
+              Live Conversation
+            </h3>
+          </div>
+
+          {/* Transcript card */}
+          <div className="flex-grow min-h-0 w-full rounded-2xl border border-slate-900/60 bg-[#07111F]/20 backdrop-blur-xl flex flex-col p-4">
+            
+            {/* Scrollable messages container */}
+            <div
+              ref={scrollContainerRef}
+              className="flex-grow overflow-y-auto space-y-4 pr-1 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-800"
+            >
+              {messages.length === 0 ? (
+                /* Empty state */
+                <div className="h-full flex flex-col items-center justify-center text-center gap-3 p-6 select-none opacity-50">
+                  <MessageSquare className="size-8 text-slate-600" />
+                  <div className="text-xs font-bold text-slate-400">Live Transcript Available</div>
+                  <p className="text-[10px] text-slate-500 max-w-xs">
+                    Start speaking. Your words and the AI responses will be transcribed here in real-time.
+                  </p>
+                </div>
+              ) : (
+                /* Messages list */
+                messages.map((msg) => {
+                  const isUser = msg.from?.isLocal === true;
+                  const time = new Date(msg.timestamp);
+                  const formattedTime = time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                  return (
+                    <div
+                      key={msg.id}
+                      className={cn('flex flex-col', isUser ? 'items-end' : 'items-start')}
+                    >
+                      {/* Name label & time */}
+                      <div className="mb-1 flex items-center gap-2 text-[10px] font-bold text-slate-500">
+                        {isUser ? (
+                          <>
+                            <span>{formattedTime}</span>
+                            <span className="text-blue-400 uppercase tracking-wider">YOU</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-red-400 uppercase tracking-wider">SURAKSHA AI</span>
+                            <span>{formattedTime}</span>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Bubble */}
+                      <div
+                        className={cn(
+                          'max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-md transition-all duration-300',
+                          isUser
+                            ? 'rounded-tr-xs border border-blue-500/20 bg-gradient-to-r from-blue-600 to-blue-700 text-white'
+                            : 'rounded-tl-xs border border-white/[0.05] bg-slate-900/80 text-slate-200'
+                        )}
+                      >
+                        {msg.message}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* transcript */}
-      <div className="absolute top-0 bottom-[135px] flex w-full flex-col md:bottom-[170px]">
-        <AnimatePresence>
-          {chatOpen && (
-            <motion.div
-              {...CHAT_MOTION_PROPS}
-              className="flex h-full w-full flex-col gap-4 space-y-3 transition-opacity duration-300 ease-out"
-            >
-              <AgentChatTranscript
-                agentState={agentState}
-                messages={messages}
-                className="mx-auto w-full max-w-2xl [&_.is-user>div]:rounded-[22px] [&>div>div]:px-4 [&>div>div]:pt-32 md:[&>div>div]:px-6"
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Tile layout */}
-      <TileLayout
-        chatOpen={chatOpen}
-        audioVisualizerType={audioVisualizerType}
-        audioVisualizerColor={audioVisualizerColor}
-        audioVisualizerColorShift={audioVisualizerColorShift}
-        audioVisualizerBarCount={audioVisualizerBarCount}
-        audioVisualizerRadialBarCount={audioVisualizerRadialBarCount}
-        audioVisualizerRadialRadius={audioVisualizerRadialRadius}
-        audioVisualizerGridRowCount={audioVisualizerGridRowCount}
-        audioVisualizerGridColumnCount={audioVisualizerGridColumnCount}
-        audioVisualizerWaveLineWidth={audioVisualizerWaveLineWidth}
-      />
-
-      {/* Bottom Controls & Footer */}
-      <motion.div
-        {...BOTTOM_VIEW_MOTION_PROPS}
-        className="absolute inset-x-3 bottom-0 z-50 md:inset-x-12"
-      >
-        {/* Shimmer / Status message */}
-        {isPreConnectBufferEnabled && (
-          <AnimatePresence>
-            {messages.length === 0 && (
-              <MotionMessage
-                key="pre-connect-message"
-                duration={2}
-                aria-hidden={messages.length > 0}
-                {...SHIMMER_MOTION_PROPS}
-                className="pointer-events-none mx-auto block w-full max-w-2xl pb-3 text-center text-sm font-bold text-blue-600 dark:text-blue-400"
-              >
-                {statusText}
-              </MotionMessage>
-            )}
-          </AnimatePresence>
-        )}
-
-        <div className="bg-background relative mx-auto max-w-2xl pb-2 md:pb-6">
-          <Fade bottom className="absolute inset-x-0 top-0 h-4 -translate-y-full" />
+      {/* ─── BOTTOM CONTROL BAR ────────────────────────────────────────────── */}
+      <footer className="relative z-20 w-full border-t border-slate-900/60 bg-[#050A14]/70 backdrop-blur-md py-4 px-6 shrink-0 flex flex-col items-center">
+        <div className="w-full max-w-md">
           <AgentControlBar
             variant="livekit"
             controls={controls}
-            isChatOpen={chatOpen}
+            isChatOpen={false}
             isConnected={session.isConnected}
             onDisconnect={session.end}
-            onIsChatOpenChange={setChatOpen}
           />
-          <div className="mt-2 text-center text-[11px] font-medium text-muted-foreground">
-            Built by Ayush Raj • VoiceForBharat Challenge 2026 • Murf Falcon, LiveKit & Gemini
+        </div>
+        
+        {/* Disclaimers & credits */}
+        <div className="mt-4 flex flex-col gap-1 text-center select-none">
+          <div className="text-[10px] font-semibold text-slate-500">
+            Suraksha AI • VoiceForBharat Challenge 2026
+          </div>
+          <div className="text-[9px] text-slate-600 flex items-center justify-center gap-1.5">
+            <AlertTriangle className="size-3 text-slate-700" />
+            <span>Does not replace official emergency services. In case of active crisis, call 112 immediately.</span>
           </div>
         </div>
-      </motion.div>
+      </footer>
     </section>
   );
 }

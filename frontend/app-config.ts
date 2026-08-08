@@ -34,36 +34,27 @@ export interface AppConfig {
 
 export const APP_CONFIG_DEFAULTS: AppConfig = {
   companyName: 'Ayush Raj',
-  pageTitle: 'Suraksha AI - Disaster Response Voice Assistant',
+  pageTitle: 'Suraksha AI — AI Disaster Response Assistant for India',
   pageDescription:
-    'An AI-powered multilingual disaster response assistant helping people during floods, earthquakes, cyclones, landslides and other emergencies.',
+    'An AI-powered multilingual disaster response assistant helping people during floods, earthquakes, cyclones, heatwaves, landslides and other emergencies in India.',
 
   supportsChatInput: true,
-  supportsVideoInput: true,
-  supportsScreenShare: true,
+  supportsVideoInput: false,
+  supportsScreenShare: false,
   isPreConnectBufferEnabled: true,
 
   logo: '/shield-icon.svg',
   accent: '#2563EB',
   logoDark: '/shield-icon.svg',
   accentDark: '#3B82F6',
-  startButtonText: 'Talk to Suraksha',
+  startButtonText: 'Start Suraksha AI',
 
-  // optional: audio visualization configuration
-  // audioVisualizerType: 'bar',
-  // audioVisualizerColor: '#002cf2',
-  // audioVisualizerColorDark: '#1fd5f9',
-  // audioVisualizerColorShift: 0.3,
-  // audioVisualizerBarCount: 5,
-  // audioVisualizerType: 'radial',
-  // audioVisualizerRadialBarCount: 24,
-  // audioVisualizerRadialRadius: 100,
-  // audioVisualizerType: 'grid',
-  // audioVisualizerGridRowCount: 25,
-  // audioVisualizerGridColumnCount: 25,
-  // audioVisualizerType: 'wave',
-  // audioVisualizerWaveLineWidth: 3,
-  // audioVisualizerType: 'aura',
+  // Audio visualizer — bar style with Suraksha blue
+  audioVisualizerType: 'bar',
+  audioVisualizerColor: '#2563EB',
+  audioVisualizerColorDark: '#3B82F6',
+  audioVisualizerColorShift: 0.3,
+  audioVisualizerBarCount: 5,
 
   // agent dispatch configuration
   agentName: process.env.AGENT_NAME ?? undefined,
@@ -71,3 +62,4 @@ export const APP_CONFIG_DEFAULTS: AppConfig = {
   // LiveKit Cloud Sandbox configuration
   sandboxId: undefined,
 };
+
