@@ -46,7 +46,18 @@ export async function POST(req: Request) {
       
     // Generate participant token
     const participantName = 'user';
-    const participantIdentity = `voice_assistant_user_${Math.floor(Math.random() * 10_000)}`;
+    
+    // Read or generate stable anonymous user ID
+    let userId = req.headers.get('cookie')
+      ?.split(';')
+      .find(c => c.trim().startsWith('suraksha_user_id='))
+      ?.split('=')[1];
+      
+    if (!userId) {
+      userId = `usr_${Math.random().toString(36).substring(2, 12)}_${Math.random().toString(36).substring(2, 12)}`;
+    }
+    
+    const participantIdentity = userId;
     const roomName = `voice_assistant_room_${Math.floor(Math.random() * 10_000)}`;
 
     const participantToken = await createParticipantToken(
@@ -64,6 +75,7 @@ export async function POST(req: Request) {
     };
     const headers = new Headers({
       'Cache-Control': 'no-store',
+      'Set-Cookie': `suraksha_user_id=${userId}; Path=/; Max-Age=31536000; SameSite=Strict; HttpOnly`,
     });
     return NextResponse.json(data, { headers });
   } catch (error) {

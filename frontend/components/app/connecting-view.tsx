@@ -15,7 +15,7 @@ export const ConnectingView = ({
   return (
     <div
       ref={ref}
-      className={`relative min-h-screen w-full overflow-hidden bg-[#030712] text-white flex items-center justify-center${className ? ` ${className}` : ''}`}
+      className={`relative min-h-screen w-full overflow-hidden bg-[var(--surface-main)] text-[var(--text-primary)] flex items-center justify-center${className ? ` ${className}` : ''}`}
       {...props}
     >
       {/* Background glows */}
@@ -23,7 +23,7 @@ export const ConnectingView = ({
         <motion.div
           animate={{ opacity: [0.2, 0.45, 0.2], scale: [1, 1.1, 1] }}
           transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-40 left-1/2 size-[600px] -translate-x-1/2 rounded-full bg-blue-600/15 blur-[130px]"
+          className="absolute -top-40 left-1/2 size-[600px] -translate-x-1/2 rounded-full bg-[var(--accent-blue)]/10 blur-[130px]"
         />
         <motion.div
           animate={{ opacity: [0.15, 0.3, 0.15], scale: [1, 1.15, 1] }}

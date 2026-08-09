@@ -75,3 +75,15 @@ export async function deleteConversation(id: string): Promise<boolean> {
   fs.writeFileSync(FILE_PATH, JSON.stringify(filteredList, null, 2), 'utf-8');
   return true;
 }
+
+export async function updateConversationTitle(id: string, newTitle: string): Promise<boolean> {
+  ensureFile();
+  const list = await getConversations();
+  const index = list.findIndex((item) => item.id === id);
+  if (index === -1) {
+    return false; // not found
+  }
+  list[index].title = newTitle;
+  fs.writeFileSync(FILE_PATH, JSON.stringify(list, null, 2), 'utf-8');
+  return true;
+}

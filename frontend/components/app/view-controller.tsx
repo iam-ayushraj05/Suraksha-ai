@@ -13,6 +13,9 @@ import { CallEndedView } from '@/components/app/call-ended-view';
 import { MicrophoneErrorView } from '@/components/app/microphone-error-view';
 import { HistoryView } from '@/components/app/history-view';
 import { HistoryDetailView } from '@/components/app/history-detail-view';
+import { ImageSearchView } from '@/components/app/image-search-view';
+import { LibraryView } from '@/components/app/library-view';
+import { NotebookView } from '@/components/app/notebook-view';
 import { Sidebar } from '@/components/app/sidebar';
 import type { ConversationHistoryItem } from '@/lib/db';
 
@@ -23,6 +26,9 @@ const MotionCallEndedView = motion.create(CallEndedView);
 const MotionMicErrorView = motion.create(MicrophoneErrorView);
 const MotionHistoryView = motion.create(HistoryView);
 const MotionHistoryDetailView = motion.create(HistoryDetailView);
+const MotionImageSearchView = motion.create(ImageSearchView);
+const MotionLibraryView = motion.create(LibraryView);
+const MotionNotebookView = motion.create(NotebookView);
 
 const VIEW_MOTION_PROPS = {
   variants: {
@@ -35,7 +41,7 @@ const VIEW_MOTION_PROPS = {
   transition: { duration: 0.45, ease: 'easeInOut' as const },
 } as const;
 
-type AppView = 'ready' | 'connecting' | 'session' | 'ended' | 'mic-error' | 'history' | 'history-detail';
+type AppView = 'ready' | 'connecting' | 'session' | 'ended' | 'mic-error' | 'history' | 'history-detail' | 'images' | 'library' | 'notebooks';
 
 interface ViewControllerProps {
   appConfig: AppConfig;
@@ -92,6 +98,30 @@ export function ViewController({ appConfig }: ViewControllerProps) {
   // Sidebar state
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [historyList, setHistoryList] = useState<ConversationHistoryItem[]>([]);
+
+  // Pinned conversations state (persisted in localStorage)
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('suraksha_pinned_ids');
+        return stored ? JSON.parse(stored) : [];
+      } catch { return []; }
+    }
+    return [];
+  });
+
+  // Sync pinned IDs to localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('suraksha_pinned_ids', JSON.stringify(pinnedIds));
+    }
+  }, [pinnedIds]);
+
+  const handleTogglePin = useCallback((id: string) => {
+    setPinnedIds((prev) =>
+      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
+    );
+  }, []);
 
   // ── Track session data for history persistence ────────────────────────────
   const sessionIdRef = useRef<string>('');
@@ -237,6 +267,18 @@ export function ViewController({ appConfig }: ViewControllerProps) {
     setView('history');
   }, []);
 
+  const handleViewImages = useCallback(() => {
+    setView('images');
+  }, []);
+
+  const handleViewLibrary = useCallback(() => {
+    setView('library');
+  }, []);
+
+  const handleViewNotebooks = useCallback(() => {
+    setView('notebooks');
+  }, []);
+
   const handleSelectConversation = useCallback((id: string) => {
     setSelectedHistoryId(id);
     setView('history-detail');
@@ -285,15 +327,21 @@ export function ViewController({ appConfig }: ViewControllerProps) {
 
   // Sidebar-based layout for ALL pages (including homepage ready state)
   return (
-    <div className="flex min-h-screen w-full overflow-hidden bg-[#050A14] text-white">
+    <div className="flex min-h-screen w-full overflow-hidden bg-[var(--surface-main)] text-[var(--text-primary)]">
       <Sidebar
         conversations={historyList}
         activeConversationId={view === 'history-detail' ? selectedHistoryId : undefined}
+        activeView={view}
         onSelectConversation={handleSelectConversation}
         onNewConversation={handleNewConversation}
         onDeleteConversation={handleDeleteConversation}
+        onViewImages={handleViewImages}
+        onViewLibrary={handleViewLibrary}
+        onViewNotebooks={handleViewNotebooks}
         isOpen={sidebarOpen}
         onToggle={() => setSidebarOpen((prev) => !prev)}
+        pinnedIds={pinnedIds}
+        onTogglePin={handleTogglePin}
       />
 
       <div className="flex-grow h-screen relative overflow-y-auto flex flex-col">
@@ -382,6 +430,33 @@ export function ViewController({ appConfig }: ViewControllerProps) {
               conversationId={selectedHistoryId}
               onBackToHistory={handleBackToHistory}
               onDeleted={handleHistoryDeleted}
+              onBackToHome={handleBackToHome}
+            />
+          )}
+
+          {/* IMAGE SEARCH / GALLERY */}
+          {view === 'images' && (
+            <MotionImageSearchView
+              key="images"
+              {...VIEW_MOTION_PROPS}
+              onBackToHome={handleBackToHome}
+            />
+          )}
+
+          {/* LIBRARY */}
+          {view === 'library' && (
+            <MotionLibraryView
+              key="library"
+              {...VIEW_MOTION_PROPS}
+              onBackToHome={handleBackToHome}
+            />
+          )}
+
+          {/* NOTEBOOKS */}
+          {view === 'notebooks' && (
+            <MotionNotebookView
+              key="notebooks"
+              {...VIEW_MOTION_PROPS}
               onBackToHome={handleBackToHome}
             />
           )}

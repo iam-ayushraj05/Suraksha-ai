@@ -12,39 +12,61 @@
   --card-foreground: oklch(0.12 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.12 0 0);
-  --primary: #2563EB;
-  --primary-foreground: oklch(1 0 0);
+  --primary: #8ab4f8;
+  --primary-foreground: oklch(0.12 0 0);
   --secondary: oklch(0.96 0 0);
   --secondary-foreground: oklch(0.15 0 0);
   --muted: oklch(0.96 0 0);
   --muted-foreground: oklch(0.45 0 0);
-  --accent: #DC2626;
+  --accent: #c58af9;
   --accent-foreground: oklch(1 0 0);
   --destructive: #DC2626;
   --border: oklch(0.9 0 0);
   --input: oklch(0.9 0 0);
-  --ring: #2563EB;
+  --ring: #8ab4f8;
+
+  /* Gemini surface tokens */
+  --surface-main: #f8f9fa;
+  --surface-sidebar: #f0f4f9;
+  --surface-card: #ffffff;
+  --surface-elevated: #e8eaed;
+  --text-primary: #1f1f1f;
+  --text-secondary: #5f6368;
+  --text-muted: #9aa0a6;
+  --accent-blue: #8ab4f8;
+  --accent-purple: #c58af9;
 }
 
 .dark {
-  --background: #030712;
-  --foreground: #F8FAFC;
-  --card: rgba(17, 24, 39, 0.75);
-  --card-foreground: #F8FAFC;
-  --popover: #111827;
-  --popover-foreground: #F8FAFC;
-  --primary: #2563EB;
-  --primary-foreground: #FFFFFF;
-  --secondary: #1E293B;
-  --secondary-foreground: #F8FAFC;
-  --muted: #1E293B;
-  --muted-foreground: #94A3B8;
-  --accent: #DC2626;
-  --accent-foreground: #FFFFFF;
-  --destructive: #DC2626;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.1);
-  --ring: #2563EB;
+  --background: #131314;
+  --foreground: #e3e3e8;
+  --card: #1e1f20;
+  --card-foreground: #e3e3e8;
+  --popover: #1e1f20;
+  --popover-foreground: #e3e3e8;
+  --primary: #8ab4f8;
+  --primary-foreground: #131314;
+  --secondary: #282a2c;
+  --secondary-foreground: #e3e3e8;
+  --muted: #282a2c;
+  --muted-foreground: #9aa0a6;
+  --accent: #c58af9;
+  --accent-foreground: #131314;
+  --destructive: #f28b82;
+  --border: #282a2c;
+  --input: #282a2c;
+  --ring: #8ab4f8;
+
+  /* Gemini/ChatGPT dark surface tokens */
+  --surface-main: #131314;
+  --surface-sidebar: #171717;
+  --surface-card: #202123;
+  --surface-elevated: #2f2f2f;
+  --text-primary: #e3e3e8;
+  --text-secondary: #9aa0a6;
+  --text-muted: #676767;
+  --accent-blue: #8ab4f8;
+  --accent-purple: #c58af9;
 }
 
 @theme inline {
@@ -80,9 +102,27 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground selection:bg-blue-600/30 selection:text-blue-200;
+    @apply bg-background text-foreground selection:bg-[#8ab4f8]/30 selection:text-[#e3e3e8];
   }
 }
+
+/* ── Gemini-style custom scrollbar ───────────────────────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ── Animations ──────────────────────────────────────────────────────────────── */
 
 @keyframes radar-pulse {
   0% {
@@ -132,8 +172,8 @@
 }
 
 @keyframes mic-pulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
-  50% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(59, 130, 246, 0); }
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(138, 180, 248, 0.5); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(138, 180, 248, 0); }
 }
 
 .animate-mic-pulse {
@@ -209,4 +249,51 @@
     transform: scaleY(0.32);
     opacity: 0.45;
   }
+}
+
+/* ── Gemini-style sidebar collapse transition ────────────────────────────────── */
+
+@keyframes sidebar-expand {
+  from { width: 64px; }
+  to { width: 280px; }
+}
+
+@keyframes sidebar-collapse {
+  from { width: 280px; }
+  to { width: 64px; }
+}
+
+/* ── Gemini sparkle animation ────────────────────────────────────────────────── */
+
+@keyframes gemini-sparkle {
+  0%, 100% { opacity: 0.4; transform: rotate(0deg) scale(1); }
+  25% { opacity: 1; transform: rotate(90deg) scale(1.2); }
+  50% { opacity: 0.6; transform: rotate(180deg) scale(0.9); }
+  75% { opacity: 1; transform: rotate(270deg) scale(1.1); }
+}
+
+.animate-gemini-sparkle {
+  animation: gemini-sparkle 4s ease-in-out infinite;
+}
+
+/* ── Context menu animation ──────────────────────────────────────────────────── */
+
+@keyframes context-menu-in {
+  from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.animate-context-menu-in {
+  animation: context-menu-in 0.15s ease-out forwards;
+}
+
+/* ── Sidebar active dot glow ─────────────────────────────────────────────────── */
+
+@keyframes active-dot-glow {
+  0%, 100% { box-shadow: 0 0 4px 1px rgba(138, 180, 248, 0.6); opacity: 1; }
+  50% { box-shadow: 0 0 10px 3px rgba(138, 180, 248, 0.9); opacity: 0.7; }
+}
+
+.animate-active-dot {
+  animation: active-dot-glow 2s ease-in-out infinite;
 }

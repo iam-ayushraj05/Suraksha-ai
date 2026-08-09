@@ -269,26 +269,32 @@ export const WelcomeView = ({
   return (
     <div
       ref={ref}
-      className="relative min-h-screen w-full overflow-x-hidden bg-[#050A14] text-slate-100 font-sans antialiased selection:bg-blue-600/30"
+      className="relative min-h-screen w-full overflow-x-hidden bg-[var(--surface-main)] text-[var(--text-primary)] font-sans antialiased selection:bg-[var(--accent-blue)]/30"
     >
       {/* Background Orbs */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute top-[-20%] left-[20%] size-[800px] rounded-full bg-blue-900/10 blur-[150px]" />
-        <div className="absolute bottom-[10%] right-[-10%] size-[600px] rounded-full bg-indigo-900/10 blur-[150px]" />
-        <div className="absolute top-[40%] left-[-10%] size-[500px] rounded-full bg-red-950/5 blur-[120px]" />
+        <div className="absolute top-[-20%] left-[20%] size-[800px] rounded-full bg-[var(--accent-blue)]/5 blur-[150px]" />
+        <div className="absolute bottom-[10%] right-[-10%] size-[600px] rounded-full bg-[var(--accent-purple)]/5 blur-[150px]" />
+        <div className="absolute top-[40%] left-[-10%] size-[500px] rounded-full bg-[var(--accent-blue)]/3 blur-[120px]" />
       </div>
 
       {/* ─── NAVIGATION BAR ─────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 w-full border-b border-slate-900 bg-[#050A14]/80 backdrop-blur-md">
+      <header className="sticky top-0 z-50 w-full border-b border-[var(--border)] bg-[var(--surface-main)]">
         <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           {/* Logo Brand */}
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <div className="flex size-10 items-center justify-center rounded-xl bg-blue-600/10 border border-blue-500/30 text-blue-400">
+          <div
+            className="flex items-center gap-3 cursor-pointer group/logo"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('expand-sidebar'));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            <div className="flex size-10 items-center justify-center rounded-xl bg-blue-600/10 border border-blue-500/30 text-blue-400 group-hover/logo:scale-105 transition-transform duration-200">
               <Shield className="size-5" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-base font-black tracking-tight text-white">Suraksha AI</span>
+                <span className="text-base font-black tracking-tight text-white group-hover/logo:text-blue-400 transition-colors">Suraksha AI</span>
                 <span className="rounded-full bg-blue-950 border border-blue-500/30 px-2 py-0.5 text-[9px] font-bold text-blue-400">
                   v1.2
                 </span>
@@ -363,7 +369,7 @@ export const WelcomeView = ({
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.25 }}
-              className="border-t border-slate-900 bg-[#050A14] md:hidden overflow-hidden"
+              className="border-t border-[var(--border)] bg-[var(--surface-main)] md:hidden overflow-hidden"
             >
               <div className="flex flex-col gap-4 px-6 py-6 text-sm font-semibold text-slate-400">
                 <button
@@ -399,181 +405,132 @@ export const WelcomeView = ({
         </AnimatePresence>
       </header>
 
-      {/* ─── HERO SECTION ───────────────────────────────────────────────────── */}
-      <section className="relative mx-auto max-w-7xl px-6 pt-16 pb-20 md:py-32 z-10">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
-          
-          {/* Hero Left Content */}
-          <div className="flex flex-col lg:col-span-7 items-start text-left">
-            {/* Tagline Badge */}
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-950/30 px-3.5 py-1"
-            >
-              <span className="relative flex size-1.5">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-400 opacity-75" />
-                <span className="relative inline-flex size-1.5 rounded-full bg-blue-500" />
-              </span>
-              <span className="text-[10px] font-extrabold tracking-[0.15em] text-blue-300 uppercase">
-                Voice-First Disaster Response for India
-              </span>
-            </motion.div>
+      {/* ─── GREETING HEADER (Gemini Style) ─────────────────────────────────── */}
+      <section className="mx-auto max-w-4xl px-6 pt-20 pb-10 text-center z-10 relative">
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="flex flex-col items-center justify-center gap-1"
+        >
+          <h1 className="text-5xl font-extrabold tracking-tight text-white sm:text-6xl">
+            What's next, <span className="bg-gradient-to-r from-blue-400 via-indigo-300 to-emerald-400 bg-clip-text text-transparent">Ayush?</span>
+          </h1>
+          <p className="mt-4 text-sm text-slate-450 max-w-xl leading-relaxed">
+            I'm your AI Disaster Response Voice Assistant. Ask me anything about preparedness, protocols, and safety guidelines.
+          </p>
+        </motion.div>
+      </section>
 
-            {/* Headline */}
-            <motion.h1
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-4xl font-extrabold leading-tight text-white sm:text-6xl tracking-tight"
-            >
-              Stay calm.<br />
-              <span className="bg-gradient-to-r from-blue-400 via-indigo-300 to-emerald-400 bg-clip-text text-transparent">
-                Know what to do.
-              </span>
-            </motion.h1>
+      {/* ─── SUGGESTED/ASSISTANT CARDS (Gemini Card Layout) ─────────────────── */}
+      <section className="mx-auto max-w-4xl px-6 py-6 z-10 relative">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Card 1 */}
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            onClick={() => handleSelectSuggestedQuery('What should I do if there is flooding near my house?')}
+            className="group relative flex flex-col justify-between p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-card)] hover:bg-[var(--surface-elevated)] cursor-pointer transition-all duration-300 hover:scale-[1.02]"
+          >
+            <div>
+              <h3 className="text-sm font-semibold text-white group-hover:text-blue-450 transition-colors">Flood Safety</h3>
+              <p className="mt-2 text-xs text-slate-450 leading-relaxed">Immediate steps if flooding occurs near your home.</p>
+            </div>
+            <div className="mt-6 flex justify-end">
+              <span className="text-lg">🌊</span>
+            </div>
+          </motion.div>
 
-            {/* Description */}
-            <motion.p
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="mt-6 max-w-xl text-base leading-relaxed text-slate-400 sm:text-lg"
-            >
-              Get clear, practical disaster safety guidance through a natural voice conversation — when every second matters. Speak naturally in English, Hindi, or Hinglish.
-            </motion.p>
+          {/* Card 2 */}
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            onClick={() => handleSelectSuggestedQuery('How do I drop cover hold during an earthquake?')}
+            className="group relative flex flex-col justify-between p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-card)] hover:bg-[var(--surface-elevated)] cursor-pointer transition-all duration-300 hover:scale-[1.02]"
+          >
+            <div>
+              <h3 className="text-sm font-semibold text-white group-hover:text-emerald-450 transition-colors">Earthquake Protocol</h3>
+              <p className="mt-2 text-xs text-slate-455 leading-relaxed">How to safely Drop, Cover, and Hold on during shaking.</p>
+            </div>
+            <div className="mt-6 flex justify-end">
+              <span className="text-lg">🌍</span>
+            </div>
+          </motion.div>
 
-            {/* CTAs */}
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="mt-8 flex flex-col w-full sm:flex-row gap-4"
-            >
-              <Button
-                id="hero-start-suraksha-btn"
-                size="lg"
-                onClick={onStartCall}
-                className="group relative rounded-full bg-blue-600 hover:bg-blue-700 text-sm font-bold text-white px-8 h-12 shadow-[0_0_30px_rgba(37,99,235,0.2)] transition-transform active:scale-95"
-              >
-                <span className="flex items-center gap-2">
-                  <Mic className="size-4 animate-pulse" />
-                  <span>{startButtonText}</span>
-                </span>
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={() => scrollToSection(safetyGuidesRef)}
-                className="rounded-full border border-slate-800 bg-slate-900/30 text-sm font-semibold text-slate-300 hover:bg-slate-900/60 hover:text-white h-12 px-6"
-              >
-                Explore Safety Guides
-              </Button>
-            </motion.div>
+          {/* Card 3 */}
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            onClick={() => handleSelectSuggestedQuery('What items must be in an emergency survival kit?')}
+            className="group relative flex flex-col justify-between p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-card)] hover:bg-[var(--surface-elevated)] cursor-pointer transition-all duration-300 hover:scale-[1.02]"
+          >
+            <div>
+              <h3 className="text-sm font-semibold text-white group-hover:text-rose-400 transition-colors">Emergency Kit</h3>
+              <p className="mt-2 text-xs text-slate-450 leading-relaxed">Essential checklist for survival items and medical supplies.</p>
+            </div>
+            <div className="mt-6 flex justify-end">
+              <span className="text-lg">🎒</span>
+            </div>
+          </motion.div>
 
-            {/* Trust Indicators */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-xs text-slate-500 font-semibold border-t border-slate-900/60 pt-6 w-full max-w-xl"
-            >
-              <div className="flex items-center gap-2">
-                <div className="size-1.5 rounded-full bg-blue-500/60" />
-                <span>Voice-first interface</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="size-1.5 rounded-full bg-indigo-500/60" />
-                <span>India-focused safety scenarios</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="size-1.5 rounded-full bg-emerald-500/60" />
-                <span>Real-time response</span>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Hero Right: Interactive Visualizer Standin */}
-          <div className="flex lg:col-span-5 items-center justify-center">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="relative flex flex-col items-center justify-center w-full max-w-sm rounded-[32px] border border-slate-900 bg-slate-950/40 p-8 shadow-[0_20px_50px_rgba(0,0,0,0.4)] backdrop-blur-md"
-            >
-              {/* Radar pulse rings */}
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-[32px]">
-                <div className="absolute size-44 rounded-full border border-blue-500/5 animate-radar-pulse" />
-                <div className="absolute size-64 rounded-full border border-blue-500/5 animate-radar-pulse [animation-delay:1s]" />
-              </div>
-
-              {/* Logo shield container */}
-              <div className="relative mb-8 flex size-24 items-center justify-center rounded-3xl border border-white/5 bg-[#0a101d] shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
-                <div className="flex size-full items-center justify-center rounded-[22px] bg-gradient-to-tr from-blue-600/30 to-indigo-600/30 p-0.5">
-                  <div className="flex size-full items-center justify-center rounded-[20px] bg-[#050A14]">
-                    <Shield className="size-10 text-blue-400" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Heading / State label */}
-              <div className="flex flex-col items-center gap-1.5 text-center z-10">
-                <span className="rounded-full bg-blue-950/60 border border-blue-500/20 px-3.5 py-1 text-[10px] font-bold text-blue-400 tracking-wider">
-                  READY TO CONNECT
-                </span>
-                <h3 className="text-lg font-bold text-white">Suraksha Voice Engine</h3>
-                <p className="text-xs text-slate-500 max-w-[240px]">
-                  Click the button below or start voice query to begin.
-                </p>
-              </div>
-
-              {/* Action Button inside Visualizer */}
-              <Button
-                onClick={onStartCall}
-                className="mt-8 group w-full rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-xs font-bold text-white py-6 shadow-lg shadow-blue-500/10 active:scale-95 transition-transform"
-              >
-                <Mic className="mr-2 size-4 group-hover:scale-110 transition-transform" />
-                Start Voice Assistant
-              </Button>
-            </motion.div>
-          </div>
+          {/* Card 4 */}
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.4 }}
+            onClick={() => handleSelectSuggestedQuery('How do we prepare our family for a cyclone?')}
+            className="group relative flex flex-col justify-between p-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-card)] hover:bg-[var(--surface-elevated)] cursor-pointer transition-all duration-300 hover:scale-[1.02]"
+          >
+            <div>
+              <h3 className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors">Cyclone Precautions</h3>
+              <p className="mt-2 text-xs text-slate-450 leading-relaxed">How to prepare your family and secure your surroundings.</p>
+            </div>
+            <div className="mt-6 flex justify-end">
+              <span className="text-lg">🌪️</span>
+            </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* ─── SUGGESTED QUESTIONS (Quick Chip Shortcuts) ────────────────────── */}
-      <section className="mx-auto max-w-7xl px-6 py-4 z-10 relative">
-        <div className="rounded-3xl border border-slate-900 bg-slate-950/30 p-6 backdrop-blur-sm">
-          <p className="text-center text-[10px] font-extrabold text-slate-500 tracking-widest uppercase">
-            Suggested questions to get started
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-            <button
-              onClick={() => handleSelectSuggestedQuery('What should I do if there is flooding near my house?')}
-              className="rounded-full border border-slate-800 bg-slate-950/60 px-4 py-2 text-xs font-semibold text-slate-300 hover:border-blue-500/30 hover:bg-blue-950/20 hover:text-white transition-all active:scale-95"
-            >
-              🌊 Flood safety steps
-            </button>
-            <button
-              onClick={() => handleSelectSuggestedQuery('How do I drop cover hold during an earthquake?')}
-              className="rounded-full border border-slate-800 bg-slate-950/60 px-4 py-2 text-xs font-semibold text-slate-300 hover:border-emerald-500/30 hover:bg-emerald-950/20 hover:text-white transition-all active:scale-95"
-            >
-              🌍 Earthquake protocol
-            </button>
-            <button
-              onClick={() => handleSelectSuggestedQuery('What items must be in an emergency survival kit?')}
-              className="rounded-full border border-slate-800 bg-slate-950/60 px-4 py-2 text-xs font-semibold text-slate-300 hover:border-rose-500/30 hover:bg-rose-950/20 hover:text-white transition-all active:scale-95"
-            >
-              🎒 Emergency kit items
-            </button>
-            <button
-              onClick={() => handleSelectSuggestedQuery('How do we prepare our family for a cyclone?')}
-              className="rounded-full border border-slate-800 bg-slate-950/60 px-4 py-2 text-xs font-semibold text-slate-300 hover:border-indigo-500/30 hover:bg-indigo-950/20 hover:text-white transition-all active:scale-95"
-            >
-              🌪️ Cyclone precautions
-            </button>
+      {/* ─── CENTERED VOICE ACTION AREA ─────────────────────────────────────── */}
+      <section className="mx-auto max-w-xl px-6 py-10 z-10 relative text-center">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, delay: 0.5 }}
+          className="relative flex flex-col items-center justify-center w-full rounded-3xl border border-[var(--border)] bg-[var(--surface-card)] p-8 shadow-xl"
+        >
+          {/* Wave pulse rings */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-3xl">
+            <div className="absolute size-40 rounded-full border border-blue-500/10 animate-radar-pulse" />
+            <div className="absolute size-60 rounded-full border border-blue-500/5 animate-radar-pulse [animation-delay:1s]" />
           </div>
-        </div>
+
+          <div className="relative mb-6 flex size-20 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-600/30 to-indigo-600/30 p-0.5">
+            <div className="flex size-full items-center justify-center rounded-[14px] bg-[#050A14]">
+              <Shield className="size-8 text-blue-400 animate-pulse" />
+            </div>
+          </div>
+
+          <span className="rounded-full bg-blue-950/60 border border-blue-500/20 px-3.5 py-1 text-[10px] font-bold text-blue-400 tracking-wider uppercase mb-3">
+            VOICE ENGINE READY
+          </span>
+          <h3 className="text-base font-bold text-white mb-2">Speak Natural Hinglish, Hindi or English</h3>
+          <p className="text-xs text-slate-500 max-w-[320px] mb-6">
+            Get instant, low-latency assistance during emergency situations.
+          </p>
+          <Button
+            id="hero-start-suraksha-btn"
+            onClick={onStartCall}
+            className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-xs font-bold text-white py-6 shadow-md shadow-blue-500/10 active:scale-95 transition-all"
+          >
+            <Mic className="mr-2 size-4" />
+            {startButtonText}
+          </Button>
+        </motion.div>
       </section>
 
       {/* ─── HOW IT WORKS SECTION ───────────────────────────────────────────── */}
@@ -591,7 +548,7 @@ export const WelcomeView = ({
         <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 relative">
           
           {/* Step 1 */}
-          <div className="flex flex-col items-center text-center p-6 rounded-3xl border border-slate-900 bg-slate-950/20 backdrop-blur-md">
+          <div className="flex flex-col items-center text-center p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)]">
             <span className="text-xs font-bold text-blue-500 tracking-widest uppercase">
               STEP 01
             </span>
@@ -602,7 +559,7 @@ export const WelcomeView = ({
           </div>
 
           {/* Step 2 */}
-          <div className="flex flex-col items-center text-center p-6 rounded-3xl border border-slate-900 bg-slate-950/20 backdrop-blur-md">
+          <div className="flex flex-col items-center text-center p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)]">
             <span className="text-xs font-bold text-indigo-500 tracking-widest uppercase">
               STEP 02
             </span>
@@ -613,7 +570,7 @@ export const WelcomeView = ({
           </div>
 
           {/* Step 3 */}
-          <div className="flex flex-col items-center text-center p-6 rounded-3xl border border-slate-900 bg-slate-950/20 backdrop-blur-md">
+          <div className="flex flex-col items-center text-center p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)]">
             <span className="text-xs font-bold text-emerald-500 tracking-widest uppercase">
               STEP 03
             </span>
@@ -656,7 +613,7 @@ export const WelcomeView = ({
                 key={key}
                 whileHover={{ y: -6, scale: 1.01 }}
                 onClick={() => setSelectedGuideKey(key)}
-                className={`group cursor-pointer relative flex flex-col rounded-3xl border ${guide.borderColor} bg-[#07111F]/40 p-6 transition-all duration-300 hover:shadow-[0_15px_30px_rgba(0,0,0,0.4)] backdrop-blur-md`}
+                className={`group cursor-pointer relative flex flex-col rounded-3xl border ${guide.borderColor} bg-[var(--surface-card)] p-6 transition-all duration-300 hover:shadow-[0_15px_30px_rgba(0,0,0,0.4)]`}
               >
                 {/* Visual Glow */}
                 <div
@@ -695,7 +652,7 @@ export const WelcomeView = ({
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-[32px] border border-slate-850 bg-[#07111F] p-6 sm:p-8 text-left shadow-2xl"
+                className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-[32px] border border-[var(--border)] bg-[var(--surface-card)] p-6 sm:p-8 text-left shadow-2xl"
               >
                 {/* Modal close button */}
                 <button
@@ -804,7 +761,7 @@ export const WelcomeView = ({
 
         <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Point 1 */}
-          <div className="p-6 rounded-3xl border border-slate-900 bg-[#07111F]/30 backdrop-blur-md">
+          <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)]">
             <div className="flex size-10 items-center justify-center rounded-xl bg-slate-950 border border-slate-850 text-blue-400">
               <Mic className="size-5" />
             </div>
@@ -815,7 +772,7 @@ export const WelcomeView = ({
           </div>
 
           {/* Point 2 */}
-          <div className="p-6 rounded-3xl border border-slate-900 bg-[#07111F]/30 backdrop-blur-md">
+          <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)]">
             <div className="flex size-10 items-center justify-center rounded-xl bg-slate-950 border border-slate-850 text-indigo-400">
               <MapPin className="size-5" />
             </div>
@@ -826,7 +783,7 @@ export const WelcomeView = ({
           </div>
 
           {/* Point 3 */}
-          <div className="p-6 rounded-3xl border border-slate-900 bg-[#07111F]/30 backdrop-blur-md">
+          <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)]">
             <div className="flex size-10 items-center justify-center rounded-xl bg-slate-950 border border-slate-850 text-emerald-400">
               <Volume2 className="size-5" />
             </div>
@@ -837,7 +794,7 @@ export const WelcomeView = ({
           </div>
 
           {/* Point 4 */}
-          <div className="p-6 rounded-3xl border border-slate-900 bg-[#07111F]/30 backdrop-blur-md">
+          <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)]">
             <div className="flex size-10 items-center justify-center rounded-xl bg-slate-950 border border-slate-850 text-orange-400">
               <Shield className="size-5" />
             </div>
@@ -848,7 +805,7 @@ export const WelcomeView = ({
           </div>
 
           {/* Point 5 */}
-          <div className="p-6 rounded-3xl border border-slate-900 bg-[#07111F]/30 backdrop-blur-md">
+          <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)]">
             <div className="flex size-10 items-center justify-center rounded-xl bg-slate-950 border border-slate-850 text-amber-400">
               <Globe className="size-5" />
             </div>
@@ -859,7 +816,7 @@ export const WelcomeView = ({
           </div>
 
           {/* Point 6 */}
-          <div className="p-6 rounded-3xl border border-slate-900 bg-[#07111F]/30 backdrop-blur-md">
+          <div className="p-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)]">
             <div className="flex size-10 items-center justify-center rounded-xl bg-slate-950 border border-slate-850 text-teal-400">
               <Clock className="size-5" />
             </div>
@@ -873,7 +830,7 @@ export const WelcomeView = ({
 
       {/* ─── EMERGENCY REFERENCE HELPLINES ──────────────────────────────────── */}
       <section ref={emergencyInfoRef} className="mx-auto max-w-7xl px-6 py-20 z-10 relative">
-        <div className="rounded-[40px] border border-red-500/20 bg-gradient-to-br from-red-950/15 via-[#07111F]/40 to-slate-950/40 p-8 sm:p-12 shadow-xl backdrop-blur-md">
+        <div className="rounded-[40px] border border-red-500/20 bg-[var(--surface-card)] p-8 sm:p-12 shadow-xl">
           <div className="max-w-xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-950/30 px-3.5 py-1 text-[10px] font-bold text-red-400 tracking-wider">
               <AlertTriangle className="size-3.5" />
@@ -890,7 +847,7 @@ export const WelcomeView = ({
           {/* Helpline grid */}
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-6">
             {/* 112 */}
-            <div className="p-6 rounded-2xl border border-slate-900 bg-slate-950/60 backdrop-blur-sm">
+            <div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)]">
               <span className="text-3xl font-black text-red-400">112</span>
               <h3 className="mt-2 text-sm font-bold text-white">National Helpline</h3>
               <p className="mt-1 text-xs text-slate-500">
@@ -899,7 +856,7 @@ export const WelcomeView = ({
             </div>
 
             {/* 108 */}
-            <div className="p-6 rounded-2xl border border-slate-900 bg-slate-950/60 backdrop-blur-sm">
+            <div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)]">
               <span className="text-3xl font-black text-orange-400">108</span>
               <h3 className="mt-2 text-sm font-bold text-white">Medical Helpline</h3>
               <p className="mt-1 text-xs text-slate-500">
@@ -908,7 +865,7 @@ export const WelcomeView = ({
             </div>
 
             {/* NDRF */}
-            <div className="p-6 rounded-2xl border border-slate-900 bg-slate-950/60 backdrop-blur-sm">
+            <div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)]">
               <span className="text-3xl font-black text-blue-400">NDRF</span>
               <h3 className="mt-2 text-sm font-bold text-white">Disaster Force</h3>
               <p className="mt-1 text-xs text-slate-500">
@@ -926,7 +883,7 @@ export const WelcomeView = ({
 
       {/* ─── ABOUT / VOICE CHALLENGE ────────────────────────────────────────── */}
       <section ref={aboutRef} className="mx-auto max-w-7xl px-6 py-20 z-10 relative">
-        <div className="rounded-3xl border border-slate-900 bg-[#07111F]/20 p-8 sm:p-10 backdrop-blur-sm flex flex-col md:flex-row items-start justify-between gap-10">
+        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface-card)] p-8 sm:p-10 flex flex-col md:flex-row items-start justify-between gap-10">
           <div className="max-w-xl">
             <span className="text-[10px] font-extrabold text-blue-400 tracking-wider uppercase">
               ABOUT THE PROJECT
@@ -961,7 +918,7 @@ export const WelcomeView = ({
       </section>
 
       {/* ─── FOOTER ─────────────────────────────────────────────────────────── */}
-      <footer className="border-t border-slate-900 bg-[#050A14] py-12 z-10 relative">
+      <footer className="border-t border-[var(--border)] bg-[var(--surface-main)] py-12 z-10 relative">
         <div className="mx-auto max-w-7xl px-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
           <div>
             <div className="flex items-center gap-2">
