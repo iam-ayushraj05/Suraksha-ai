@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useAgent, useSessionContext } from '@livekit/components-react';
+import { useAgent, useChat, useSessionContext } from '@livekit/components-react';
 import type { ReceivedMessage } from '@livekit/components-react';
 import { AgentControlBar, type AgentControlBarControls } from '@/components/agents-ui/agent-control-bar';
 import { cn } from '@/lib/shadcn/utils';
@@ -151,6 +151,7 @@ export function AgentSessionView_01({
   ...props
 }: React.ComponentProps<'section'> & AgentSessionView_01Props) {
   const session = useSessionContext();
+  const { send } = useChat();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { state: agentState } = useAgent();
 
@@ -189,6 +190,15 @@ export function AgentSessionView_01({
   };
 
   const waveState = getWaveState();
+
+  // Suggested prompts are queued before a LiveKit session starts, then sent through
+  // the same live chat channel as typed messages once connected.
+  useEffect(() => {
+    const pendingQuestion = sessionStorage.getItem('suraksha_pending_question');
+    if (!session.isConnected || !pendingQuestion) return;
+    sessionStorage.removeItem('suraksha_pending_question');
+    send(pendingQuestion).catch((error) => console.error('Failed to send suggested prompt:', error));
+  }, [session.isConnected, send]);
 
   const renderStatusIndicator = () => {
     if (!session.isConnected) return <ConnectingIndicator />;
