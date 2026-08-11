@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -50,10 +49,39 @@ export const WelcomeView = ({
   ...domProps
 }: React.ComponentProps<'div'> & WelcomeViewProps) => {
   const [tagline, setTagline] = useState(taglines[0]);
+  const [voiceAlertsEnabled, setVoiceAlertsEnabled] = useState(false);
 
   useEffect(() => {
     setTagline(taglines[Math.floor(Math.random() * taglines.length)]);
   }, []);
+
+  useEffect(() => {
+    const readVoiceAlertState = () => {
+      setVoiceAlertsEnabled(
+        window.localStorage.getItem('suraksha_voice_alerts_enabled') === 'true'
+      );
+    };
+
+    readVoiceAlertState();
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === 'suraksha_voice_alerts_enabled') {
+        readVoiceAlertState();
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  const toggleVoiceAlerts = () => {
+    const nextValue = !voiceAlertsEnabled;
+    setVoiceAlertsEnabled(nextValue);
+    window.localStorage.setItem(
+      'suraksha_voice_alerts_enabled',
+      String(nextValue)
+    );
+  };
 
   return (
     <div
@@ -212,6 +240,53 @@ export const WelcomeView = ({
                 </h2>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* ==========================================================
+            EMERGENCY VOICE ALERTS
+        ========================================================== */}
+        <section className="mx-auto mt-4 max-w-4xl">
+          <div className="rounded-2xl border border-[var(--accent-blue)]/20 bg-[var(--accent-blue)]/5 p-4 md:p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-blue)]/10 text-xl">
+                  🔊
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-semibold">Emergency Voice Alerts</h2>
+                    {voiceAlertsEnabled && (
+                      <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
+                        Enabled
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
+                    Receive important verified disaster alerts through an
+                    automated phone call.
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                onClick={toggleVoiceAlerts}
+                variant={voiceAlertsEnabled ? "outline" : "default"}
+                className="shrink-0 rounded-xl"
+              >
+                {voiceAlertsEnabled
+                  ? "✓ Voice Alerts Enabled"
+                  : "Enable Voice Alerts"}
+              </Button>
+            </div>
+
+            <p className="mt-3 text-[10px] leading-4 text-[var(--text-muted)]">
+              Enabling this gives Suraksha AI permission to send relevant
+              emergency voice alerts. It does not place a call immediately.
+            </p>
           </div>
         </section>
 

@@ -55,6 +55,7 @@ export default function DisasterAlertsView() {
     const [history, setHistory] = useState<HistoryItem[]>([]);
 
     const [alertsEnabled, setAlertsEnabled] = useState(false);
+    const [voiceAlertsEnabled, setVoiceAlertsEnabled] = useState(false);
     const [loading, setLoading] = useState(true);
     const [showHistory, setShowHistory] = useState(false);
 
@@ -63,6 +64,34 @@ export default function DisasterAlertsView() {
     const [lastChecked, setLastChecked] = useState<string | null>(null);
     const [apiMessage, setApiMessage] = useState("");
     const [apiError, setApiError] = useState("");
+
+    useEffect(() => {
+        const readVoiceAlertState = () => {
+            setVoiceAlertsEnabled(
+                window.localStorage.getItem("suraksha_voice_alerts_enabled") === "true"
+            );
+        };
+
+        readVoiceAlertState();
+
+        const handleStorage = (event: StorageEvent) => {
+            if (event.key === "suraksha_voice_alerts_enabled") {
+                readVoiceAlertState();
+            }
+        };
+
+        window.addEventListener("storage", handleStorage);
+        return () => window.removeEventListener("storage", handleStorage);
+    }, []);
+
+    const toggleVoiceAlerts = () => {
+        const nextValue = !voiceAlertsEnabled;
+        setVoiceAlertsEnabled(nextValue);
+        window.localStorage.setItem(
+            "suraksha_voice_alerts_enabled",
+            String(nextValue)
+        );
+    };
 
     const fetchAlerts = useCallback(async () => {
         setLoading(true);
@@ -225,8 +254,8 @@ export default function DisasterAlertsView() {
                         <button
                             onClick={enableNotifications}
                             className={`rounded-xl px-4 py-2.5 text-sm font-medium transition ${alertsEnabled
-                                    ? "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
-                                    : "bg-blue-500 text-white hover:bg-blue-400"
+                                ? "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+                                : "bg-blue-500 text-white hover:bg-blue-400"
                                 }`}
                         >
                             {alertsEnabled
@@ -271,10 +300,10 @@ export default function DisasterAlertsView() {
                 {!loading && (
                     <section
                         className={`rounded-2xl border p-4 ${apiError
-                                ? "border-red-400/15 bg-red-500/[0.045]"
-                                : isLive
-                                    ? "border-emerald-400/15 bg-emerald-500/[0.045]"
-                                    : "border-amber-400/15 bg-amber-500/[0.045]"
+                            ? "border-red-400/15 bg-red-500/[0.045]"
+                            : isLive
+                                ? "border-emerald-400/15 bg-emerald-500/[0.045]"
+                                : "border-amber-400/15 bg-amber-500/[0.045]"
                             }`}
                     >
                         <div className="flex items-start gap-3">
@@ -376,10 +405,10 @@ export default function DisasterAlertsView() {
                             <div className="flex items-center gap-2 text-xs text-white/40">
                                 <span
                                     className={`h-2 w-2 rounded-full ${loading
-                                            ? "bg-amber-400 animate-pulse"
-                                            : isLive
-                                                ? "bg-emerald-400"
-                                                : "bg-amber-400"
+                                        ? "bg-amber-400 animate-pulse"
+                                        : isLive
+                                            ? "bg-emerald-400"
+                                            : "bg-amber-400"
                                         }`}
                                 />
 
@@ -505,6 +534,54 @@ export default function DisasterAlertsView() {
                                 ))}
                             </div>
                         )}
+                    </div>
+                </section>
+
+                {/* Emergency Voice Alerts */}
+                <section className="rounded-3xl border border-emerald-400/10 bg-emerald-500/[0.035] p-5 md:p-6">
+                    <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                        <div className="flex gap-4">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-xl">
+                                🔊
+                            </div>
+
+                            <div>
+                                <div className="flex items-center gap-2">
+                                    <h2 className="font-semibold text-white">
+                                        Emergency Voice Alerts
+                                    </h2>
+
+                                    {voiceAlertsEnabled && (
+                                        <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                                            Enabled
+                                        </span>
+                                    )}
+                                </div>
+
+                                <p className="mt-1 max-w-2xl text-sm leading-6 text-white/50">
+                                    Receive important verified disaster alerts through
+                                    an automated phone call for your selected location.
+                                </p>
+
+                                <p className="mt-2 text-[11px] leading-5 text-white/30">
+                                    Enabling this gives permission for relevant emergency
+                                    voice alerts. It does not place a call immediately.
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={toggleVoiceAlerts}
+                            className={`shrink-0 rounded-xl px-5 py-2.5 text-sm font-medium transition ${voiceAlertsEnabled
+                                    ? "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/15"
+                                    : "bg-emerald-500 text-white hover:bg-emerald-400"
+                                }`}
+                        >
+                            {voiceAlertsEnabled
+                                ? "✓ Voice Alerts Enabled"
+                                : "Enable Voice Alerts"}
+                        </button>
                     </div>
                 </section>
 
