@@ -23,10 +23,15 @@ import { NotebookView } from '@/components/app/notebook-view';
 import { SafetyGuidelinesView } from '@/components/app/safety-guidelines-view';
 import { SettingsDetailView } from '@/components/app/settings-detail-view';
 import DisasterAlertsView from '@/components/app/disaster-alerts-view';
+import HumanHelpView from '@/components/app/human-help-view';
 
 import { Sidebar } from '@/components/app/sidebar';
 
 import type { ConversationHistoryItem } from '@/lib/db';
+
+// ─────────────────────────────────────────────────────────────
+// Motion wrappers
+// ─────────────────────────────────────────────────────────────
 
 const MotionWelcomeView = motion.create(WelcomeView);
 const MotionSessionView = motion.create(AgentSessionView_01);
@@ -38,9 +43,20 @@ const MotionHistoryDetailView = motion.create(HistoryDetailView);
 const MotionImageSearchView = motion.create(ImageSearchView);
 const MotionLibraryView = motion.create(LibraryView);
 const MotionNotebookView = motion.create(NotebookView);
-const MotionSafetyGuidelinesView = motion.create(SafetyGuidelinesView);
-const MotionSettingsDetailView = motion.create(SettingsDetailView);
-const MotionDisasterAlertsView = motion.create(DisasterAlertsView);
+const MotionSafetyGuidelinesView = motion.create(
+  SafetyGuidelinesView
+);
+const MotionSettingsDetailView = motion.create(
+  SettingsDetailView
+);
+const MotionDisasterAlertsView = motion.create(
+  DisasterAlertsView
+);
+const MotionHumanHelpView = motion.create(HumanHelpView);
+
+// ─────────────────────────────────────────────────────────────
+// View animation
+// ─────────────────────────────────────────────────────────────
 
 const VIEW_MOTION_PROPS = {
   variants: {
@@ -60,6 +76,10 @@ const VIEW_MOTION_PROPS = {
   },
 } as const;
 
+// ─────────────────────────────────────────────────────────────
+// Settings
+// ─────────────────────────────────────────────────────────────
+
 type SettingView =
   | 'activity'
   | 'personal-intelligence'
@@ -69,6 +89,10 @@ type SettingView =
   | 'theme'
   | 'help'
   | 'feedback';
+
+// ─────────────────────────────────────────────────────────────
+// App views
+// ─────────────────────────────────────────────────────────────
 
 type AppView =
   | 'ready'
@@ -83,6 +107,7 @@ type AppView =
   | 'notebooks'
   | 'safety-guidelines'
   | 'disaster-alerts'
+  | 'human-help'
   | 'settings-detail';
 
 interface ViewControllerProps {
@@ -90,7 +115,7 @@ interface ViewControllerProps {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Topic detection for auto-titling saved conversations
+// Topic detection
 // ─────────────────────────────────────────────────────────────
 
 function detectTopicAndTitle(
@@ -112,49 +137,77 @@ function detectTopicAndTitle(
     };
   }
 
-  if (userText.match(/earthquake|bhukamp|bhuchaal|tremor|quake/)) {
+  if (
+    userText.match(
+      /earthquake|bhukamp|bhuchaal|tremor|quake/
+    )
+  ) {
     return {
       topic: 'Earthquake',
       title: '🌍 Earthquake Safety',
     };
   }
 
-  if (userText.match(/cyclone|toofan|tufan|hurricane|wind/)) {
+  if (
+    userText.match(
+      /cyclone|toofan|tufan|hurricane|wind/
+    )
+  ) {
     return {
       topic: 'Cyclone',
       title: '🌪️ Cyclone Preparedness',
     };
   }
 
-  if (userText.match(/landslide|pahar|slide|mudslide/)) {
+  if (
+    userText.match(
+      /landslide|pahar|slide|mudslide/
+    )
+  ) {
     return {
       topic: 'Landslide',
       title: '⛰️ Landslide Emergency',
     };
   }
 
-  if (userText.match(/heat|garmi|loo|heatwave|sunstroke/)) {
+  if (
+    userText.match(
+      /heat|garmi|loo|heatwave|sunstroke/
+    )
+  ) {
     return {
       topic: 'Heatwave',
       title: '☀️ Heatwave Precautions',
     };
   }
 
-  if (userText.match(/lightning|bijli|thunder/)) {
+  if (
+    userText.match(
+      /lightning|bijli|thunder/
+    )
+  ) {
     return {
       topic: 'Lightning',
       title: '⚡ Lightning Safety',
     };
   }
 
-  if (userText.match(/storm|aandhi|andhi|rain|barish/)) {
+  if (
+    userText.match(
+      /storm|aandhi|andhi|rain|barish/
+    )
+  ) {
     return {
       topic: 'Storms',
       title: '🌧️ Severe Storm Safety',
     };
   }
 
-  if (userText.match(/kit|bag|tyari|prepare|emergency kit/)) {
+  if (
+    userText.match(
+      /kit|bag|tyari|prepare|emergency kit/
+    )
+  ) {
     return {
       topic: 'Emergency Kit',
       title: '🎒 Emergency Kit Guidance',
@@ -166,6 +219,10 @@ function detectTopicAndTitle(
     title: '🛡️ Suraksha AI Consultation',
   };
 }
+
+// ─────────────────────────────────────────────────────────────
+// Main View Controller
+// ─────────────────────────────────────────────────────────────
 
 export function ViewController({
   appConfig,
@@ -179,52 +236,67 @@ export function ViewController({
 
   const { resolvedTheme } = useTheme();
 
-  const { messages } = useSessionMessages(session);
+  const { messages } =
+    useSessionMessages(session);
 
-  const [view, setView] = useState<AppView>('ready');
+  // ───────────────────────────────────────────────────────────
+  // Main view
+  // ───────────────────────────────────────────────────────────
 
-  const [micErrorMessage, setMicErrorMessage] = useState('');
+  const [view, setView] =
+    useState<AppView>('ready');
 
-  const [isStarting, setIsStarting] = useState(false);
+  const [micErrorMessage, setMicErrorMessage] =
+    useState('');
 
-  const [selectedHistoryId, setSelectedHistoryId] = useState('');
+  const [isStarting, setIsStarting] =
+    useState(false);
+
+  const [selectedHistoryId, setSelectedHistoryId] =
+    useState('');
 
   const [selectedSetting, setSelectedSetting] =
     useState<SettingView>('activity');
 
-  const [isTemporaryChat, setIsTemporaryChat] = useState(false);
+  const [isTemporaryChat, setIsTemporaryChat] =
+    useState(false);
 
-  const isTemporaryChatRef = useRef(false);
+  const isTemporaryChatRef =
+    useRef(false);
 
-  // ─────────────────────────────────────────────────────────────
-  // Sidebar state
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
+  // Sidebar
+  // ───────────────────────────────────────────────────────────
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] =
+    useState(false);
 
-  const [historyList, setHistoryList] = useState<
-    ConversationHistoryItem[]
-  >([]);
+  const [historyList, setHistoryList] =
+    useState<ConversationHistoryItem[]>([]);
 
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
   // Pinned conversations
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
 
-  const [pinnedIds, setPinnedIds] = useState<string[]>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem(
-          'suraksha_pinned_ids'
-        );
+  const [pinnedIds, setPinnedIds] =
+    useState<string[]>(() => {
+      if (typeof window !== 'undefined') {
+        try {
+          const stored =
+            localStorage.getItem(
+              'suraksha_pinned_ids'
+            );
 
-        return stored ? JSON.parse(stored) : [];
-      } catch {
-        return [];
+          return stored
+            ? JSON.parse(stored)
+            : [];
+        } catch {
+          return [];
+        }
       }
-    }
 
-    return [];
-  });
+      return [];
+    });
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -235,68 +307,83 @@ export function ViewController({
     }
   }, [pinnedIds]);
 
-  const handleTogglePin = useCallback((id: string) => {
-    setPinnedIds((prev) =>
-      prev.includes(id)
-        ? prev.filter((p) => p !== id)
-        : [...prev, id]
-    );
-  }, []);
-
-  // ─────────────────────────────────────────────────────────────
-  // Session tracking
-  // ─────────────────────────────────────────────────────────────
-
-  const sessionIdRef = useRef('');
-
-  const sessionStartRef = useRef(0);
-
-  const savedMessagesRef = useRef<ReceivedMessage[]>([]);
-
-  const hasSavedRef = useRef(false);
-
-  // ─────────────────────────────────────────────────────────────
-  // Fetch conversation history
-  // ─────────────────────────────────────────────────────────────
-
-  const fetchHistory = useCallback(async () => {
-    try {
-      const res = await fetch('/api/history');
-
-      if (res.ok) {
-        const data = await res.json();
-
-        setHistoryList(data);
-      }
-    } catch (err) {
-      console.error(
-        'Failed to fetch history:',
-        err
+  const handleTogglePin = useCallback(
+    (id: string) => {
+      setPinnedIds((prev) =>
+        prev.includes(id)
+          ? prev.filter(
+            (p) => p !== id
+          )
+          : [...prev, id]
       );
-    }
-  }, []);
+    },
+    []
+  );
+
+  // ───────────────────────────────────────────────────────────
+  // Session tracking
+  // ───────────────────────────────────────────────────────────
+
+  const sessionIdRef =
+    useRef('');
+
+  const sessionStartRef =
+    useRef(0);
+
+  const savedMessagesRef =
+    useRef<ReceivedMessage[]>([]);
+
+  const hasSavedRef =
+    useRef(false);
+
+  // ───────────────────────────────────────────────────────────
+  // Fetch conversation history
+  // ───────────────────────────────────────────────────────────
+
+  const fetchHistory =
+    useCallback(async () => {
+      try {
+        const res =
+          await fetch('/api/history');
+
+        if (res.ok) {
+          const data =
+            await res.json();
+
+          setHistoryList(data);
+        }
+      } catch (err) {
+        console.error(
+          'Failed to fetch history:',
+          err
+        );
+      }
+    }, []);
 
   useEffect(() => {
     fetchHistory();
   }, [view, fetchHistory]);
 
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
   // Mirror live messages
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
 
   useEffect(() => {
     if (messages.length > 0) {
-      savedMessagesRef.current = [...messages];
+      savedMessagesRef.current = [
+        ...messages,
+      ];
     }
   }, [messages]);
 
-  // ─────────────────────────────────────────────────────────────
-  // Save conversation when session ends
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
+  // Save conversation
+  // ───────────────────────────────────────────────────────────
 
   const saveConversationToHistory =
     useCallback(async () => {
-      const msgs = savedMessagesRef.current;
+      const msgs =
+        savedMessagesRef.current;
 
       if (
         msgs.length === 0 ||
@@ -311,16 +398,22 @@ export function ViewController({
       const {
         topic,
         title,
-      } = detectTopicAndTitle(msgs);
+      } =
+        detectTopicAndTitle(msgs);
 
       const durationMs =
-        Date.now() - sessionStartRef.current;
+        Date.now() -
+        sessionStartRef.current;
 
       const durationSec =
-        Math.round(durationMs / 1000);
+        Math.round(
+          durationMs / 1000
+        );
 
       const mins =
-        Math.floor(durationSec / 60);
+        Math.floor(
+          durationSec / 60
+        );
 
       const secs =
         durationSec % 60;
@@ -337,16 +430,17 @@ export function ViewController({
 
         topic,
 
-        date: new Date().toLocaleString(
-          'en-IN',
-          {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          }
-        ),
+        date:
+          new Date().toLocaleString(
+            'en-IN',
+            {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            }
+          ),
 
         duration,
 
@@ -356,7 +450,8 @@ export function ViewController({
           timestamp: m.timestamp,
 
           from: {
-            isLocal: m.from?.isLocal === true,
+            isLocal:
+              m.from?.isLocal === true,
           },
 
           message: m.message,
@@ -372,7 +467,9 @@ export function ViewController({
               'application/json',
           },
 
-          body: JSON.stringify(payload),
+          body: JSON.stringify(
+            payload
+          ),
         });
 
         fetchHistory();
@@ -384,9 +481,9 @@ export function ViewController({
       }
     }, [fetchHistory]);
 
-  // ─────────────────────────────────────────────────────────────
-  // Sync view with LiveKit
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
+  // Sync LiveKit state
+  // ───────────────────────────────────────────────────────────
 
   useEffect(() => {
     if (
@@ -410,93 +507,109 @@ export function ViewController({
     saveConversationToHistory,
   ]);
 
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
   // Start voice session
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
 
-  const handleStart = useCallback(
-    async () => {
-      if (isStarting) return;
+  const handleStart =
+    useCallback(
+      async () => {
+        if (isStarting) return;
 
-      setIsStarting(true);
+        setIsStarting(true);
 
-      sessionIdRef.current =
-        `session_${Date.now()}_${Math.floor(
-          Math.random() * 10000
-        )}`;
+        sessionIdRef.current =
+          `session_${Date.now()}_${Math.floor(
+            Math.random() * 10000
+          )}`;
 
-      sessionStartRef.current =
-        Date.now();
+        sessionStartRef.current =
+          Date.now();
 
-      savedMessagesRef.current = [];
+        savedMessagesRef.current =
+          [];
 
-      hasSavedRef.current = false;
+        hasSavedRef.current =
+          false;
 
-      try {
-        await navigator.mediaDevices.getUserMedia({
-          audio: true,
-        });
-      } catch (err: unknown) {
-        const error = err as Error;
+        try {
+          await navigator.mediaDevices.getUserMedia(
+            {
+              audio: true,
+            }
+          );
+        } catch (err: unknown) {
+          const error =
+            err as Error;
 
-        let msg =
-          'Microphone access is required to use Suraksha AI.';
+          let msg =
+            'Microphone access is required to use Suraksha AI.';
 
-        if (
-          error.name ===
-          'NotAllowedError' ||
-          error.name ===
-          'PermissionDeniedError'
-        ) {
-          msg =
-            'You denied microphone access. Please allow it in your browser settings and try again.';
-        } else if (
-          error.name ===
-          'NotFoundError'
-        ) {
-          msg =
-            'No microphone was found on your device. Please connect a microphone and try again.';
-        } else if (
-          error.name ===
-          'NotReadableError'
-        ) {
-          msg =
-            'Your microphone is being used by another application. Please close it and try again.';
+          if (
+            error.name ===
+            'NotAllowedError' ||
+            error.name ===
+            'PermissionDeniedError'
+          ) {
+            msg =
+              'You denied microphone access. Please allow it in your browser settings and try again.';
+          } else if (
+            error.name ===
+            'NotFoundError'
+          ) {
+            msg =
+              'No microphone was found on your device. Please connect a microphone and try again.';
+          } else if (
+            error.name ===
+            'NotReadableError'
+          ) {
+            msg =
+              'Your microphone is being used by another application. Please close it and try again.';
+          }
+
+          setMicErrorMessage(
+            msg
+          );
+
+          setView(
+            'mic-error'
+          );
+
+          setIsStarting(
+            false
+          );
+
+          return;
         }
 
-        setMicErrorMessage(msg);
+        setView('connecting');
 
-        setView('mic-error');
+        try {
+          await start();
+        } catch {
+          setView((prev) =>
+            prev ===
+              'connecting'
+              ? 'ready'
+              : 'ended'
+          );
+        } finally {
+          setIsStarting(
+            false
+          );
+        }
+      },
+      [start, isStarting]
+    );
 
-        setIsStarting(false);
-
-        return;
-      }
-
-      setView('connecting');
-
-      try {
-        await start();
-      } catch {
-        setView((prev) =>
-          prev === 'connecting'
-            ? 'ready'
-            : 'ended'
-        );
-      } finally {
-        setIsStarting(false);
-      }
-    },
-    [start, isStarting]
-  );
-
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
   // Navigation
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
 
-  const handleRestart = useCallback(() => {
-    handleStart();
-  }, [handleStart]);
+  const handleRestart =
+    useCallback(() => {
+      handleStart();
+    }, [handleStart]);
 
   const handleBackToHome =
     useCallback(() => {
@@ -530,41 +643,66 @@ export function ViewController({
 
   const handleViewSafetyGuidelines =
     useCallback(() => {
-      setView('safety-guidelines');
+      setView(
+        'safety-guidelines'
+      );
     }, []);
 
-  // ─────────────────────────────────────────────────────────────
-  // NEW: Disaster Alerts navigation
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
+  // Disaster Alerts
+  // ───────────────────────────────────────────────────────────
 
   const handleViewDisasterAlerts =
     useCallback(() => {
-      setView('disaster-alerts');
+      setView(
+        'disaster-alerts'
+      );
     }, []);
 
-  // ─────────────────────────────────────────────────────────────
-  // Settings navigation
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
+  // Human Help
+  // ───────────────────────────────────────────────────────────
+
+  const handleViewHumanHelp =
+    useCallback(() => {
+      setView('human-help');
+    }, []);
+
+  // ───────────────────────────────────────────────────────────
+  // Settings
+  // ───────────────────────────────────────────────────────────
 
   const handleViewSetting =
-    useCallback((setting: string) => {
-      setSelectedSetting(
-        setting as SettingView
-      );
+    useCallback(
+      (setting: string) => {
+        setSelectedSetting(
+          setting as SettingView
+        );
 
-      setView('settings-detail');
-    }, []);
+        setView(
+          'settings-detail'
+        );
+      },
+      []
+    );
 
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
   // History navigation
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
 
   const handleSelectConversation =
-    useCallback((id: string) => {
-      setSelectedHistoryId(id);
+    useCallback(
+      (id: string) => {
+        setSelectedHistoryId(
+          id
+        );
 
-      setView('history-detail');
-    }, []);
+        setView(
+          'history-detail'
+        );
+      },
+      []
+    );
 
   const handleBackToHistory =
     useCallback(() => {
@@ -578,9 +716,9 @@ export function ViewController({
       fetchHistory();
     }, [fetchHistory]);
 
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
   // New conversation
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
 
   const handleNewConversation =
     useCallback(async () => {
@@ -595,41 +733,51 @@ export function ViewController({
         }
       }
 
-      savedMessagesRef.current = [];
+      savedMessagesRef.current =
+        [];
 
-      hasSavedRef.current = false;
+      hasSavedRef.current =
+        false;
 
-      isTemporaryChatRef.current = false;
+      isTemporaryChatRef.current =
+        false;
 
-      setIsTemporaryChat(false);
+      setIsTemporaryChat(
+        false
+      );
 
       setView('ready');
     }, [session]);
 
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
   // Temporary chat
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
 
   const handleTemporaryChat =
     useCallback(async () => {
-      isTemporaryChatRef.current = true;
+      isTemporaryChatRef.current =
+        true;
 
-      setIsTemporaryChat(true);
+      setIsTemporaryChat(
+        true
+      );
 
       if (session.isConnected) {
         await session.end();
       }
 
-      savedMessagesRef.current = [];
+      savedMessagesRef.current =
+        [];
 
-      hasSavedRef.current = false;
+      hasSavedRef.current =
+        false;
 
       setView('ready');
     }, [session]);
 
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
   // Delete conversation
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
 
   const handleDeleteConversation =
     useCallback(
@@ -643,24 +791,30 @@ export function ViewController({
         }
 
         try {
-          const res = await fetch(
-            `/api/history/${id}`,
-            {
-              method: 'DELETE',
-            }
-          );
+          const res =
+            await fetch(
+              `/api/history/${id}`,
+              {
+                method: 'DELETE',
+              }
+            );
 
           if (res.ok) {
-            setHistoryList((prev) =>
-              prev.filter(
-                (item) => item.id !== id
-              )
+            setHistoryList(
+              (prev) =>
+                prev.filter(
+                  (item) =>
+                    item.id !== id
+                )
             );
 
             if (
-              selectedHistoryId === id
+              selectedHistoryId ===
+              id
             ) {
-              setView('ready');
+              setView(
+                'ready'
+              );
             }
           }
         } catch (error) {
@@ -673,16 +827,24 @@ export function ViewController({
       [selectedHistoryId]
     );
 
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
   // Layout
-  // ─────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────
 
   return (
     <div className="flex h-screen w-full overflow-hidden">
+
+      {/* ======================================================
+          SIDEBAR
+      ====================================================== */}
+
       <Sidebar
-        conversations={historyList}
+        conversations={
+          historyList
+        }
         activeConversationId={
-          view === 'history-detail'
+          view ===
+            'history-detail'
             ? selectedHistoryId
             : undefined
         }
@@ -714,280 +876,332 @@ export function ViewController({
         onViewSetting={
           handleViewSetting
         }
-        isOpen={sidebarOpen}
+        isOpen={
+          sidebarOpen
+        }
         onToggle={() =>
           setSidebarOpen(
-            (prev) => !prev
+            (prev) =>
+              !prev
           )
         }
-        pinnedIds={pinnedIds}
+        pinnedIds={
+          pinnedIds
+        }
         onTogglePin={
           handleTogglePin
         }
       />
 
-      <div className="flex-grow h-screen relative overflow-y-auto flex flex-col">
-        <AnimatePresence mode="wait">
+      {/* ======================================================
+          MAIN AREA
+      ====================================================== */}
 
-          {/* ─────────────────────────────────────────────
-              READY / HOMEPAGE
-          ───────────────────────────────────────────── */}
+      <div className="flex h-screen flex-grow flex-col overflow-hidden">
 
-          {view === 'ready' && (
-            <MotionWelcomeView
-              key="welcome"
-              {...VIEW_MOTION_PROPS}
-              startButtonText={
-                appConfig.startButtonText
-              }
-              onStartCall={handleStart}
-              onViewHistory={
-                handleViewHistory
-              }
-              isTemporaryChat={
-                isTemporaryChat
-              }
-              onTemporaryChat={
-                handleTemporaryChat
-              }
-            />
-          )}
+        {/* ====================================================
+            PAGE CONTENT
+            (Header is rendered inside WelcomeView only)
+        ==================================================== */}
 
-          {/* ─────────────────────────────────────────────
-              CONNECTING
-          ───────────────────────────────────────────── */}
+        <div className="relative flex-1 overflow-y-auto">
 
-          {view === 'connecting' && (
-            <MotionConnectingView
-              key="connecting"
-              {...VIEW_MOTION_PROPS}
-            />
-          )}
+          <AnimatePresence mode="wait">
 
-          {/* ─────────────────────────────────────────────
-              LIVE SESSION
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                READY / HOMEPAGE
+            ================================================== */}
 
-          {view === 'session' &&
-            isConnected && (
-              <MotionSessionView
-                key="session-view"
-                {...VIEW_MOTION_PROPS}
-                messages={messages}
-                supportsChatInput={
-                  appConfig.supportsChatInput
-                }
-                supportsVideoInput={
-                  appConfig.supportsVideoInput
-                }
-                supportsScreenShare={
-                  appConfig.supportsScreenShare
-                }
-                isPreConnectBufferEnabled={
-                  appConfig.isPreConnectBufferEnabled
-                }
-                audioVisualizerType={
-                  appConfig.audioVisualizerType
-                }
-                audioVisualizerColor={
-                  resolvedTheme === 'dark'
-                    ? appConfig.audioVisualizerColorDark
-                    : appConfig.audioVisualizerColor
-                }
-                audioVisualizerColorShift={
-                  appConfig.audioVisualizerColorShift
-                }
-                audioVisualizerBarCount={
-                  appConfig.audioVisualizerBarCount
-                }
-                audioVisualizerGridRowCount={
-                  appConfig.audioVisualizerGridRowCount
-                }
-                audioVisualizerGridColumnCount={
-                  appConfig.audioVisualizerGridColumnCount
-                }
-                audioVisualizerRadialBarCount={
-                  appConfig.audioVisualizerRadialBarCount
-                }
-                audioVisualizerRadialRadius={
-                  appConfig.audioVisualizerRadialRadius
-                }
-                audioVisualizerWaveLineWidth={
-                  appConfig.audioVisualizerWaveLineWidth
-                }
-                className="absolute inset-0"
-              />
-            )}
+            {view ===
+              'ready' && (
+                <MotionWelcomeView
+                  key="welcome"
+                  {...VIEW_MOTION_PROPS}
+                  onStartCall={
+                    handleStart
+                  }
+                  isTemporaryChat={
+                    isTemporaryChat
+                  }
+                  onTemporaryChat={
+                    handleTemporaryChat
+                  }
+                  onHumanHelp={
+                    handleViewHumanHelp
+                  }
+                  onViewSafetyGuidelines={
+                    handleViewSafetyGuidelines
+                  }
+                />
+              )}
 
-          {/* ─────────────────────────────────────────────
-              CALL ENDED
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                CONNECTING
+            ================================================== */}
 
-          {view === 'ended' && (
-            <MotionCallEndedView
-              key="ended"
-              {...VIEW_MOTION_PROPS}
-              onStartAgain={
-                handleRestart
-              }
-              onBackToHome={
-                handleBackToHome
-              }
-            />
-          )}
+            {view ===
+              'connecting' && (
+                <MotionConnectingView
+                  key="connecting"
+                  {...VIEW_MOTION_PROPS}
+                />
+              )}
 
-          {/* ─────────────────────────────────────────────
-              MICROPHONE ERROR
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                LIVE SESSION
+            ================================================== */}
 
-          {view === 'mic-error' && (
-            <MotionMicErrorView
-              key="mic-error"
-              {...VIEW_MOTION_PROPS}
-              errorMessage={
-                micErrorMessage
-              }
-              onRetry={
-                handleRetryMic
-              }
-            />
-          )}
+            {view ===
+              'session' &&
+              isConnected && (
+                <MotionSessionView
+                  key="session-view"
+                  {...VIEW_MOTION_PROPS}
+                  messages={
+                    messages
+                  }
+                  supportsChatInput={
+                    appConfig.supportsChatInput
+                  }
+                  supportsVideoInput={
+                    appConfig.supportsVideoInput
+                  }
+                  supportsScreenShare={
+                    appConfig.supportsScreenShare
+                  }
+                  isPreConnectBufferEnabled={
+                    appConfig.isPreConnectBufferEnabled
+                  }
+                  audioVisualizerType={
+                    appConfig.audioVisualizerType
+                  }
+                  audioVisualizerColor={
+                    resolvedTheme ===
+                      'dark'
+                      ? appConfig.audioVisualizerColorDark
+                      : appConfig.audioVisualizerColor
+                  }
+                  audioVisualizerColorShift={
+                    appConfig.audioVisualizerColorShift
+                  }
+                  audioVisualizerBarCount={
+                    appConfig.audioVisualizerBarCount
+                  }
+                  audioVisualizerGridRowCount={
+                    appConfig.audioVisualizerGridRowCount
+                  }
+                  audioVisualizerGridColumnCount={
+                    appConfig.audioVisualizerGridColumnCount
+                  }
+                  audioVisualizerRadialBarCount={
+                    appConfig.audioVisualizerRadialBarCount
+                  }
+                  audioVisualizerRadialRadius={
+                    appConfig.audioVisualizerRadialRadius
+                  }
+                  audioVisualizerWaveLineWidth={
+                    appConfig.audioVisualizerWaveLineWidth
+                  }
+                  className="absolute inset-0"
+                />
+              )}
 
-          {/* ─────────────────────────────────────────────
-              HISTORY
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                CALL ENDED
+            ================================================== */}
 
-          {view === 'history' && (
-            <MotionHistoryView
-              key="history"
-              {...VIEW_MOTION_PROPS}
-              onBackToHome={
-                handleBackToHome
-              }
-              onSelectConversation={
-                handleSelectConversation
-              }
-            />
-          )}
+            {view ===
+              'ended' && (
+                <MotionCallEndedView
+                  key="ended"
+                  {...VIEW_MOTION_PROPS}
+                  onStartAgain={
+                    handleRestart
+                  }
+                  onBackToHome={
+                    handleBackToHome
+                  }
+                />
+              )}
 
-          {/* ─────────────────────────────────────────────
-              HISTORY DETAIL
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                MICROPHONE ERROR
+            ================================================== */}
 
-          {view === 'history-detail' && (
-            <MotionHistoryDetailView
-              key="history-detail"
-              {...VIEW_MOTION_PROPS}
-              conversationId={
-                selectedHistoryId
-              }
-              onBackToHistory={
-                handleBackToHistory
-              }
-              onDeleted={
-                handleHistoryDeleted
-              }
-              onBackToHome={
-                handleBackToHome
-              }
-            />
-          )}
+            {view ===
+              'mic-error' && (
+                <MotionMicErrorView
+                  key="mic-error"
+                  {...VIEW_MOTION_PROPS}
+                  errorMessage={
+                    micErrorMessage
+                  }
+                  onRetry={
+                    handleRetryMic
+                  }
+                />
+              )}
 
-          {/* ─────────────────────────────────────────────
-              IMAGES
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                HISTORY
+            ================================================== */}
 
-          {view === 'images' && (
-            <MotionImageSearchView
-              key="images"
-              {...VIEW_MOTION_PROPS}
-              onBackToHome={
-                handleBackToHome
-              }
-            />
-          )}
+            {view ===
+              'history' && (
+                <MotionHistoryView
+                  key="history"
+                  {...VIEW_MOTION_PROPS}
+                  onBackToHome={
+                    handleBackToHome
+                  }
+                  onSelectConversation={
+                    handleSelectConversation
+                  }
+                />
+              )}
 
-          {/* ─────────────────────────────────────────────
-              LIBRARY
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                HISTORY DETAIL
+            ================================================== */}
 
-          {view === 'library' && (
-            <MotionLibraryView
-              key="library"
-              {...VIEW_MOTION_PROPS}
-              onBackToHome={
-                handleBackToHome
-              }
-            />
-          )}
+            {view ===
+              'history-detail' && (
+                <MotionHistoryDetailView
+                  key="history-detail"
+                  {...VIEW_MOTION_PROPS}
+                  conversationId={
+                    selectedHistoryId
+                  }
+                  onBackToHistory={
+                    handleBackToHistory
+                  }
+                  onDeleted={
+                    handleHistoryDeleted
+                  }
+                  onBackToHome={
+                    handleBackToHome
+                  }
+                />
+              )}
 
-          {/* ─────────────────────────────────────────────
-              NOTEBOOKS
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                IMAGES
+            ================================================== */}
 
-          {view === 'notebooks' && (
-            <MotionNotebookView
-              key="notebooks"
-              {...VIEW_MOTION_PROPS}
-              onBackToHome={
-                handleBackToHome
-              }
-            />
-          )}
+            {view ===
+              'images' && (
+                <MotionImageSearchView
+                  key="images"
+                  {...VIEW_MOTION_PROPS}
+                  onBackToHome={
+                    handleBackToHome
+                  }
+                />
+              )}
 
-          {/* ─────────────────────────────────────────────
-              SAFETY GUIDELINES
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                LIBRARY
+            ================================================== */}
 
-          {view ===
-            'safety-guidelines' && (
-              <MotionSafetyGuidelinesView
-                key="safety-guidelines"
-                {...VIEW_MOTION_PROPS}
-                onBackToHome={
-                  handleBackToHome
-                }
-              />
-            )}
+            {view ===
+              'library' && (
+                <MotionLibraryView
+                  key="library"
+                  {...VIEW_MOTION_PROPS}
+                  onBackToHome={
+                    handleBackToHome
+                  }
+                />
+              )}
 
-          {/* ─────────────────────────────────────────────
-              DISASTER ALERTS
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                NOTEBOOKS
+            ================================================== */}
 
-          {view === 'disaster-alerts' && (
-            <MotionDisasterAlertsView
-              key="disaster-alerts"
-              {...VIEW_MOTION_PROPS}
-            />
-          )}
+            {view ===
+              'notebooks' && (
+                <MotionNotebookView
+                  key="notebooks"
+                  {...VIEW_MOTION_PROPS}
+                  onBackToHome={
+                    handleBackToHome
+                  }
+                />
+              )}
 
-          {/* ─────────────────────────────────────────────
-              SETTINGS DETAIL
-          ───────────────────────────────────────────── */}
+            {/* ==================================================
+                SAFETY GUIDELINES
+            ================================================== */}
 
-          {view === 'settings-detail' && (
-            <MotionSettingsDetailView
-              key={`setting-${selectedSetting}`}
-              {...VIEW_MOTION_PROPS}
-              setting={
-                selectedSetting
-              }
-              onBackToHome={
-                handleBackToHome
-              }
-              conversations={
-                historyList
-              }
-              onSelectConversation={
-                handleSelectConversation
-              }
-              onOpenSafetyGuidelines={
-                handleViewSafetyGuidelines
-              }
-            />
-          )}
+            {view ===
+              'safety-guidelines' && (
+                <MotionSafetyGuidelinesView
+                  key="safety-guidelines"
+                  {...VIEW_MOTION_PROPS}
+                  onBackToHome={
+                    handleBackToHome
+                  }
+                />
+              )}
 
-        </AnimatePresence>
+            {/* ==================================================
+                DISASTER ALERTS
+            ================================================== */}
+
+            {view ===
+              'disaster-alerts' && (
+                <MotionDisasterAlertsView
+                  key="disaster-alerts"
+                  {...VIEW_MOTION_PROPS}
+                />
+              )}
+
+            {/* ==================================================
+                HUMAN HELP - DAY 7
+            ================================================== */}
+
+            {view ===
+              'human-help' && (
+                <MotionHumanHelpView
+                  key="human-help"
+                  {...VIEW_MOTION_PROPS}
+                  onBackToHome={
+                    handleBackToHome
+                  }
+                />
+              )}
+
+            {/* ==================================================
+                SETTINGS DETAIL
+            ================================================== */}
+
+            {view ===
+              'settings-detail' && (
+                <MotionSettingsDetailView
+                  key={`setting-${selectedSetting}`}
+                  {...VIEW_MOTION_PROPS}
+                  setting={
+                    selectedSetting
+                  }
+                  onBackToHome={
+                    handleBackToHome
+                  }
+                  conversations={
+                    historyList
+                  }
+                  onSelectConversation={
+                    handleSelectConversation
+                  }
+                  onOpenSafetyGuidelines={
+                    handleViewSafetyGuidelines
+                  }
+                />
+              )}
+
+          </AnimatePresence>
+
+        </div>
+
       </div>
     </div>
   );

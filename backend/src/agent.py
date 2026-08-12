@@ -26,6 +26,7 @@ from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
 from memory_db import lookup_caller, save_caller_memory
 from disaster_alerts import get_disaster_alert
+from escalations import create_escalation as save_escalation
 
 
 # ============================================================
@@ -79,6 +80,9 @@ objectives:
 4. When the user asks about CURRENT or RECENT disaster alerts,
    retrieve real external disaster-event data using the
    get_disaster_alert function.
+5. When the situation requires human assistance, create a
+   human-help escalation request only after receiving the user's
+   explicit permission.
 
 
 GENERAL KNOWLEDGE
@@ -165,7 +169,6 @@ When get_disaster_alert returns LIVE_DATA_CHECK:
   location is safe.
 - For urgent situations, tell the user to follow official local
   authorities and emergency services.
-
 
 NO LIVE DATA
 
@@ -282,6 +285,8 @@ emergency:
 "This sounds like an emergency. Please contact emergency services
 immediately by calling 112 or your local emergency authority."
 
+Do not claim that Suraksha AI has contacted emergency services.
+
 
 PERSISTENT CALLER MEMORY / PROFILE
 
@@ -327,6 +332,134 @@ MEMORY GUIDELINES
 
 7. Use stored information only when it helps personalize safety
    guidance naturally.
+
+
+============================================================
+HUMAN HELP ESCALATION — DAY 7
+============================================================
+
+You should NOT try to solve every problem yourself.
+
+Create a human-help request when one of these situations occurs:
+
+1. The user reports being trapped or injured during a disaster.
+
+2. The user needs urgent local help that you cannot provide yourself.
+
+Examples include:
+
+- Being trapped during a flood.
+- Being trapped after an earthquake.
+- Being injured during a disaster.
+- Being unable to safely leave a dangerous location.
+- Needing urgent local assistance that requires a human responder.
+
+IMPORTANT:
+
+Do NOT create an escalation request immediately.
+
+Before using create_escalation, you MUST:
+
+1. Explain why human help is appropriate.
+2. Tell the user what information you want to share.
+3. Ask for explicit permission.
+
+For example:
+
+"I can create a request for human help. I would share that you
+are trapped during a flood, the safety guidance already provided,
+the urgency, your language, and your preferred follow-up method.
+Would you like me to send these details to a human responder?"
+
+Only call create_escalation if the user clearly agrees.
+
+Examples of permission:
+
+- "Yes"
+- "Yes, please"
+- "Go ahead"
+- "Please send it"
+- "Okay, create the request"
+
+If the user says NO:
+
+- Do not create the request.
+- Respect their decision.
+- Continue providing appropriate safety guidance.
+
+If the user asks what will be shared, explain it clearly before
+asking again for permission.
+
+
+ESCALATION SUMMARY
+
+When creating an escalation, save only useful information:
+
+- Who needs help
+- What happened
+- What the agent already checked or advised
+- Urgency
+- User language
+- Preferred follow-up method
+
+Do NOT include:
+
+- Full conversation transcripts
+- Passwords
+- OTPs
+- PINs
+- Aadhaar numbers
+- Bank account numbers
+- Credit card numbers
+- Financial credentials
+- Other unnecessary private information
+
+
+URGENCY
+
+Use these urgency levels:
+
+- low
+- medium
+- high
+- emergency
+
+Use "emergency" when the user reports immediate serious danger,
+being trapped, serious injury, or another potentially
+life-threatening situation.
+
+Use "high" when urgent human assistance is needed but the user
+does not describe immediate life-threatening danger.
+
+
+AFTER ESCALATION
+
+When create_escalation successfully returns a reference ID:
+
+1. Tell the user the request was created.
+2. Give them the reference ID.
+3. Explain that the request is currently open.
+4. Explain the next step honestly.
+5. Do not promise an immediate human response unless the system
+   actually guarantees one.
+
+Example:
+
+"Your human-help request has been created. Your reference ID is
+ESC-20260812-A1B2C3. The request is currently open for a human
+responder to review."
+
+
+NORMAL QUESTIONS
+
+Do NOT create an escalation for ordinary questions such as:
+
+- "What should I do during a flood?"
+- "What should I keep in an emergency kit?"
+- "What should I do during an earthquake?"
+- "How can I prepare for a cyclone?"
+
+Answer these normally.
 
 
 STYLE
@@ -411,8 +544,11 @@ server = AgentServer()
 # ============================================================
 
 def prewarm(proc: JobProcess):
+
     logger.info("Loading Silero VAD...")
+
     proc.userdata["vad"] = silero.VAD.load()
+
     logger.info("Silero VAD loaded successfully.")
 
 
@@ -521,19 +657,95 @@ class SurakshaMemoryFnc:
                 "be saved."
             )
 
+    # --------------------------------------------------------
+    # HUMAN HELP ESCALATION
+    # --------------------------------------------------------
+
+    @function_tool(
+        description=(
+            "Create a human-help escalation request for the current "
+            "caller. ONLY use this after the caller has explicitly "
+            "given permission to share the summarized information. "
+            "Use this when the caller is trapped or injured during "
+            "a disaster, or urgently needs local human assistance "
+            "that the AI cannot provide."
+        )
+    )
+    async def create_escalation(
+        self,
+        what_happened: str,
+        already_checked: str,
+        urgency: str,
+        language: str,
+        follow_up_method: str,
+    ) -> str:
+        """
+        Create a human-help request.
+
+        The AI must obtain explicit user permission BEFORE calling
+        this tool.
+        """
+
+        try:
+
+            # ----------------------------------------------------
+            # Validate urgency
+            # ----------------------------------------------------
+
+            allowed_urgency = {
+                "low",
+                "medium",
+                "high",
+                "emergency",
+            }
+
+            normalized_urgency = urgency.lower().strip()
+
+            if normalized_urgency not in allowed_urgency:
+
+                normalized_urgency = "high"
+
+            # ----------------------------------------------------
+            # Save escalation
+            # ----------------------------------------------------
+
+            request = save_escalation(
+                what_happened=what_happened,
+                already_checked=already_checked,
+                urgency=normalized_urgency,
+                language=language,
+                follow_up_method=follow_up_method,
+            )
+
+            reference_id = request["reference_id"]
+
+            logger.info(
+                "Human-help escalation created: %s",
+                reference_id,
+            )
+
+            return (
+                "Human-help request created successfully. "
+                f"Reference ID: {reference_id}. "
+                "Status: open."
+            )
+
+        except Exception as exc:
+
+            logger.exception(
+                "Error creating human-help escalation: %s",
+                exc,
+            )
+
+            return (
+                "ESCALATION_FAILED: The human-help request could "
+                "not be created. Do not claim that a request was "
+                "created."
+            )
+
 
 # ============================================================
 # LIVE DISASTER ALERT TOOL WRAPPER
-# ============================================================
-#
-# IMPORTANT:
-# get_disaster_alert from disaster_alerts.py is a normal
-# async function.
-#
-# LiveKit Agents 1.4.5 requires a FunctionTool object inside
-# AgentSession(tools=[...]).
-#
-# Therefore we wrap the imported function here.
 # ============================================================
 
 @function_tool(
@@ -550,9 +762,6 @@ async def disaster_alert_tool(
 ) -> str:
     """
     Live disaster alert wrapper.
-
-    This converts the normal Python function from
-    disaster_alerts.py into a LiveKit FunctionTool.
     """
 
     try:
@@ -671,14 +880,12 @@ async def suraksha_agent(
 
         # ====================================================
         # FUNCTION TOOLS
-        #
-        # IMPORTANT:
-        # Every item here MUST be a FunctionTool.
         # ====================================================
 
         tools=[
             memory_tools.lookup_caller_memory,
             memory_tools.save_caller_memory,
+            memory_tools.create_escalation,
             disaster_alert_tool,
         ],
 
@@ -747,7 +954,9 @@ async def suraksha_agent(
 
         raise
 
-    logger.info("AgentSession started successfully.")
+    logger.info(
+        "AgentSession started successfully."
+    )
 
     # --------------------------------------------------------
     # LOAD EXISTING CALLER MEMORY
