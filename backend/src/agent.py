@@ -1,4 +1,6 @@
 import logging
+import asyncio
+import random
 from datetime import datetime, timezone
 
 from dotenv import load_dotenv
@@ -24,9 +26,17 @@ from livekit.plugins import (
 )
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
-from memory_db import lookup_caller, save_caller_memory
+from memory_db import (
+    lookup_caller,
+    save_caller_memory,
+    create_call_record,
+    complete_call_record,
+    update_call_language,
+    update_call_outcome,
+)
 from disaster_alerts import get_disaster_alert
 from escalations import create_escalation as save_escalation
+
 
 
 # ============================================================
@@ -556,13 +566,51 @@ server.setup_fnc = prewarm
 
 
 # ============================================================
-# MEMORY TOOLS
+# LANGUAGE DETECTOR UTILITY
+# ============================================================
+
+def classify_text_language(text: str) -> str:
+    """Classify the language of a text segment for call records."""
+    text_lower = text.lower().strip()
+    if not text_lower:
+        return "Unknown"
+    
+    # If contains Devanagari characters, it is Hindi
+    if any(ord(char) >= 0x0900 and ord(char) <= 0x097F for char in text_lower):
+        return "Hindi"
+    
+    # Common Hinglish words
+    hinglish_words = {
+        "haan", "nahin", "naahi", "kaise", "kya", "aap", "mera", "ho", "hai", "hain", 
+        "ko", "se", "kar", "karna", "baadh", "paani", "toofan", "bhukamp", "suraksha", 
+        "madad", "chahiye", "rha", "raha", "rhi", "rahi", "samajh", "aaya", "shukriya", 
+        "dhanyawad", "namaste", "aao", "gaya", "gayi", "chal", "rhey", "kaun"
+    }
+    
+    # Simple tokenization
+    words = set(text_lower.replace("?", "").replace(".", "").replace(",", "").replace("!", "").split())
+    if words.intersection(hinglish_words):
+        return "Hinglish"
+        
+    # Check if there are alphabetical characters
+    if any(c.isalpha() for c in text_lower):
+        return "English"
+        
+    return "Unknown"
+
+
+# ============================================================
+# MEMORY & FUNCTION TOOLS
 # ============================================================
 
 class SurakshaMemoryFnc:
 
-    def __init__(self, user_id: str) -> None:
+    def __init__(self, user_id: str, call_id: str = None) -> None:
         self.user_id = user_id
+        self.call_id = call_id
+        self.outcome = "incomplete"
+        self.success_reason = None
+        self.failure_type = "incomplete_request"
 
     # --------------------------------------------------------
     # LOOKUP MEMORY
@@ -642,6 +690,13 @@ class SurakshaMemoryFnc:
                 language_preference=language_preference,
                 last_check_in=last_check_in,
             )
+
+            # If user updates their language preference, we can update the call record language too!
+            if language_preference and self.call_id:
+                try:
+                    update_call_language(self.call_id, language_preference)
+                except Exception as db_err:
+                    logger.warning("Failed to update call language in DB: %s", db_err)
 
             return f"Memory successfully saved: {result}"
 
@@ -724,6 +779,21 @@ class SurakshaMemoryFnc:
                 reference_id,
             )
 
+            # Success tracking
+            self.outcome = "successful"
+            self.success_reason = "human_help_request"
+            self.failure_type = None
+            if self.call_id:
+                try:
+                    update_call_outcome(
+                        self.call_id,
+                        outcome=self.outcome,
+                        success_reason=self.success_reason,
+                        failure_type=self.failure_type
+                    )
+                except Exception as db_err:
+                    logger.warning("Failed to update call outcome: %s", db_err)
+
             return (
                 "Human-help request created successfully. "
                 f"Reference ID: {reference_id}. "
@@ -737,61 +807,110 @@ class SurakshaMemoryFnc:
                 exc,
             )
 
+            # Failure tracking
+            self.outcome = "failed"
+            self.failure_type = "tool_failure"
+            if self.call_id:
+                try:
+                    update_call_outcome(
+                        self.call_id,
+                        outcome=self.outcome,
+                        success_reason=None,
+                        failure_type=self.failure_type
+                    )
+                except Exception as db_err:
+                    logger.warning("Failed to update call outcome: %s", db_err)
+
             return (
                 "ESCALATION_FAILED: The human-help request could "
                 "not be created. Do not claim that a request was "
                 "created."
             )
 
+    # --------------------------------------------------------
+    # LIVE DISASTER ALERT TOOL WRAPPER
+    # --------------------------------------------------------
 
-# ============================================================
-# LIVE DISASTER ALERT TOOL WRAPPER
-# ============================================================
-
-@function_tool(
-    description=(
-        "Check recent disaster events from GDACS for a specific "
-        "city, district, state, or country. Use this for current "
-        "or recent earthquake, flood, cyclone, wildfire, volcano, "
-        "or drought information. Always provide a location."
+    @function_tool(
+        description=(
+            "Check recent disaster events from GDACS for a specific "
+            "city, district, state, or country. Use this for current "
+            "or recent earthquake, flood, cyclone, wildfire, volcano, "
+            "or drought information. Always provide a location."
+        )
     )
-)
-async def disaster_alert_tool(
-    location: str,
-    hazard: str | None = None,
-) -> str:
-    """
-    Live disaster alert wrapper.
-    """
+    async def disaster_alert_tool(
+        self,
+        location: str,
+        hazard: str | None = None,
+    ) -> str:
+        """
+        Live disaster alert wrapper.
+        """
 
-    try:
+        try:
 
-        logger.info(
-            "Checking GDACS alerts: location=%s, hazard=%s",
-            location,
-            hazard,
-        )
+            logger.info(
+                "Checking GDACS alerts: location=%s, hazard=%s",
+                location,
+                hazard,
+            )
 
-        result = await get_disaster_alert(
-            location=location,
-            hazard=hazard,
-        )
+            result = await get_disaster_alert(
+                location=location,
+                hazard=hazard,
+            )
 
-        return result
+            # Success/failure tracking based on gdacs outcome
+            if result and result.startswith("LIVE_DATA_CHECK"):
+                self.outcome = "successful"
+                self.success_reason = "verified_disaster_information"
+                self.failure_type = None
+            elif result and result.startswith("LIVE_DATA_UNAVAILABLE"):
+                self.outcome = "failed"
+                self.success_reason = None
+                self.failure_type = "tool_failure"
+            
+            if self.call_id:
+                try:
+                    update_call_outcome(
+                        self.call_id,
+                        outcome=self.outcome,
+                        success_reason=self.success_reason,
+                        failure_type=self.failure_type
+                    )
+                except Exception as db_err:
+                    logger.warning("Failed to update call outcome: %s", db_err)
 
-    except Exception as exc:
+            return result
 
-        logger.exception(
-            "Disaster alert tool failed: %s",
-            exc,
-        )
+        except Exception as exc:
 
-        return (
-            "LIVE_DATA_UNAVAILABLE: The disaster alert "
-            "verification service encountered an error. "
-            "Do not invent an alert. Advise the user to "
-            "check official local authorities."
-        )
+            logger.exception(
+                "Disaster alert tool failed: %s",
+                exc,
+            )
+
+            self.outcome = "failed"
+            self.failure_type = "tool_failure"
+            if self.call_id:
+                try:
+                    update_call_outcome(
+                        self.call_id,
+                        outcome=self.outcome,
+                        success_reason=None,
+                        failure_type=self.failure_type
+                    )
+                except Exception as db_err:
+                    logger.warning("Failed to update call outcome: %s", db_err)
+
+            return (
+                "LIVE_DATA_UNAVAILABLE: The disaster alert "
+                "verification service encountered an error. "
+                "Do not invent an alert. Advise the user to "
+                "check official local authorities."
+            )
+
 
 
 # ============================================================
@@ -814,261 +933,366 @@ async def suraksha_agent(
         ctx.room.name,
     )
 
-    # --------------------------------------------------------
-    # CONNECT
-    # --------------------------------------------------------
+    # Generate unique call ID (Job ID or Room SID or timestamp)
+    call_id = "unknown_call_id"
+    if hasattr(ctx, "job") and ctx.job and hasattr(ctx.job, "id") and ctx.job.id:
+        call_id = ctx.job.id
+    elif hasattr(ctx, "room") and ctx.room and hasattr(ctx.room, "sid") and ctx.room.sid:
+        call_id = ctx.room.sid
+    else:
+        call_id = f"call_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}"
 
-    await ctx.connect()
-
-    logger.info("Connected to LiveKit room.")
-
-    # --------------------------------------------------------
-    # IDENTIFY PARTICIPANT
-    # --------------------------------------------------------
+    start_time = datetime.utcnow()
+    channel = "unknown"
+    user_id = "anonymous_fallback"
+    initial_language = "Unknown"
+    memory_tools = None
 
     try:
+        # --------------------------------------------------------
+        # CONNECT
+        # --------------------------------------------------------
 
-        participant = await ctx.wait_for_participant()
+        await ctx.connect()
 
-        user_id = participant.identity
+        logger.info("Connected to LiveKit room.")
 
-        logger.info(
-            "Connected participant identity (stable user_id): %s",
-            user_id,
+        # --------------------------------------------------------
+        # IDENTIFY PARTICIPANT
+        # --------------------------------------------------------
+
+        try:
+
+            participant = await ctx.wait_for_participant()
+
+            user_id = participant.identity
+
+            logger.info(
+                "Connected participant identity (stable user_id): %s",
+                user_id,
+            )
+
+            # Detect channel
+            if hasattr(participant, "kind"):
+                if participant.kind == rtc.ParticipantKind.PARTICIPANT_KIND_SIP:
+                    channel = "sip"
+                else:
+                    channel = "browser"
+
+        except Exception as exc:
+
+            logger.exception(
+                "Error waiting for participant: %s",
+                exc,
+            )
+
+            user_id = "anonymous_fallback"
+            channel = "unknown"
+
+        # --------------------------------------------------------
+        # LOAD EXISTING CALLER MEMORY FOR LANGUAGE
+        # --------------------------------------------------------
+
+        try:
+            caller_info = lookup_caller(user_id)
+            if caller_info and caller_info.get("language_preference"):
+                initial_language = caller_info["language_preference"]
+            else:
+                initial_language = "Unknown"
+        except Exception as exc:
+            logger.exception("Error looking up caller memory: %s", exc)
+            caller_info = None
+            initial_language = "Unknown"
+
+        # --------------------------------------------------------
+        # CREATE INITIAL DATABASE RECORD
+        # --------------------------------------------------------
+
+        try:
+            create_call_record(
+                call_id=call_id,
+                user_id=user_id,
+                started_at=start_time.isoformat(),
+                channel=channel,
+                language=initial_language,
+                outcome="incomplete",
+                failure_type="incomplete_request"
+            )
+        except Exception as exc:
+            logger.exception("Error creating initial call record: %s", exc)
+
+        # --------------------------------------------------------
+        # MEMORY TOOL CONTEXT
+        # --------------------------------------------------------
+
+        memory_tools = SurakshaMemoryFnc(
+            user_id=user_id,
+            call_id=call_id
         )
 
-    except Exception as exc:
+        # --------------------------------------------------------
+        # AGENT SESSION
+        # --------------------------------------------------------
 
-        logger.exception(
-            "Error waiting for participant: %s",
-            exc,
-        )
+        session = AgentSession(
 
-        user_id = "anonymous_fallback"
+            # ====================================================
+            # DEEPGRAM NOVA-3 STT
+            # ====================================================
 
-    # --------------------------------------------------------
-    # MEMORY TOOL CONTEXT
-    # --------------------------------------------------------
-
-    memory_tools = SurakshaMemoryFnc(
-        user_id=user_id
-    )
-
-    # --------------------------------------------------------
-    # AGENT SESSION
-    # --------------------------------------------------------
-
-    session = AgentSession(
-
-        # ====================================================
-        # DEEPGRAM NOVA-3 STT
-        # ====================================================
-
-        stt=deepgram.STT(
-            model="nova-3",
-            language="multi",
-            detect_language=False,
-        ),
-
-        # ====================================================
-        # GOOGLE GEMINI
-        # ====================================================
-
-        llm=google.LLM(
-            model="gemini-3.5-flash-lite",
-        ),
-
-        # ====================================================
-        # FUNCTION TOOLS
-        # ====================================================
-
-        tools=[
-            memory_tools.lookup_caller_memory,
-            memory_tools.save_caller_memory,
-            memory_tools.create_escalation,
-            disaster_alert_tool,
-        ],
-
-        # ====================================================
-        # MURF FALCON TTS
-        # ====================================================
-
-        tts=murf.TTS(
-            voice="Anisha",
-            style="Conversation",
-            tokenizer=tokenize.basic.SentenceTokenizer(
-                min_sentence_len=2,
+            stt=deepgram.STT(
+                model="nova-3",
+                language="multi",
+                detect_language=False,
             ),
-        ),
 
-        # ====================================================
-        # MULTILINGUAL TURN DETECTION
-        # ====================================================
+            # ====================================================
+            # GOOGLE GEMINI
+            # ====================================================
 
-        turn_detection=MultilingualModel(),
+            llm=google.LLM(
+                model="gemini-3.5-flash-lite",
+            ),
 
-        # ====================================================
-        # VOICE ACTIVITY DETECTION
-        # ====================================================
+            # ====================================================
+            # FUNCTION TOOLS
+            # ====================================================
 
-        vad=ctx.proc.userdata["vad"],
+            tools=[
+                memory_tools.lookup_caller_memory,
+                memory_tools.save_caller_memory,
+                memory_tools.create_escalation,
+                memory_tools.disaster_alert_tool,
+            ],
 
-        # ====================================================
-        # PREEMPTIVE GENERATION
-        # ====================================================
+            # ====================================================
+            # MURF FALCON TTS
+            # ====================================================
 
-        preemptive_generation=True,
-    )
-
-    # --------------------------------------------------------
-    # START SESSION
-    # --------------------------------------------------------
-
-    logger.info("Starting AgentSession...")
-
-    try:
-
-        await session.start(
-            agent=Assistant(),
-            room=ctx.room,
-            room_options=room_io.RoomOptions(
-                audio_input=room_io.AudioInputOptions(
-                    noise_cancellation=lambda params: (
-                        noise_cancellation.BVCTelephony()
-                        if (
-                            params.participant.kind
-                            == rtc.ParticipantKind.PARTICIPANT_KIND_SIP
-                        )
-                        else noise_cancellation.BVC()
-                    ),
+            tts=murf.TTS(
+                voice="Anisha",
+                style="Conversation",
+                tokenizer=tokenize.basic.SentenceTokenizer(
+                    min_sentence_len=2,
                 ),
             ),
+
+            # ====================================================
+            # MULTILINGUAL TURN DETECTION
+            # ====================================================
+
+            turn_detection=MultilingualModel(),
+
+            # ====================================================
+            # VOICE ACTIVITY DETECTION
+            # ====================================================
+
+            vad=ctx.proc.userdata["vad"],
+
+            # ====================================================
+            # PREEMPTIVE GENERATION
+            # ====================================================
+
+            preemptive_generation=True,
         )
 
-    except Exception as exc:
+        # --------------------------------------------------------
+        # START SESSION
+        # --------------------------------------------------------
 
-        logger.exception(
-            "AgentSession failed to start: %s",
-            exc,
-        )
+        logger.info("Starting AgentSession...")
 
-        raise
+        try:
 
-    logger.info(
-        "AgentSession started successfully."
-    )
-
-    # --------------------------------------------------------
-    # LOAD EXISTING CALLER MEMORY
-    # --------------------------------------------------------
-
-    try:
-
-        caller_info = lookup_caller(
-            user_id
-        )
-
-    except Exception as exc:
-
-        logger.exception(
-            "Error looking up caller memory: %s",
-            exc,
-        )
-
-        caller_info = None
-
-    # --------------------------------------------------------
-    # PERSONALIZED GREETING
-    # --------------------------------------------------------
-
-    if caller_info and caller_info.get("name"):
-
-        name = caller_info["name"]
-
-        language = (
-            caller_info.get(
-                "language_preference"
-            )
-            or "English"
-        ).lower()
-
-        # ----------------------------------------------
-        # HINDI
-        # ----------------------------------------------
-
-        if "hindi" in language:
-
-            greeting = (
-                f"नमस्ते {name}! "
-                "मैं सुरक्षा एआई हूँ। "
-                "आपदा तैयारी और आपातकालीन सुरक्षा में "
-                "आपकी मदद के लिए वापस आ गया हूँ। "
-                "आज मैं आपकी क्या सहायता कर सकता हूँ?"
+            await session.start(
+                agent=Assistant(),
+                room=ctx.room,
+                room_options=room_io.RoomOptions(
+                    audio_input=room_io.AudioInputOptions(
+                        noise_cancellation=lambda params: (
+                            noise_cancellation.BVCTelephony()
+                            if (
+                                params.participant.kind
+                                == rtc.ParticipantKind.PARTICIPANT_KIND_SIP
+                            )
+                            else noise_cancellation.BVC()
+                        ),
+                    ),
+                ),
             )
 
-        # ----------------------------------------------
-        # HINGLISH
-        # ----------------------------------------------
+        except Exception as exc:
 
-        elif "hinglish" in language:
-
-            greeting = (
-                f"Hello {name}! "
-                "Suraksha AI mein aapka welcome hai. "
-                "Main disaster preparation aur safety "
-                "mein aapki help karne ke liye wapas aa gaya hoon. "
-                "Aaj main aapki kya help kar sakta hoon?"
+            logger.exception(
+                "AgentSession failed to start: %s",
+                exc,
             )
 
-        # ----------------------------------------------
-        # ENGLISH
-        # ----------------------------------------------
+            raise
+
+        logger.info(
+            "AgentSession started successfully."
+        )
+
+        # --------------------------------------------------------
+        # TRACK LANGUAGE CHANGES DYNAMICALLY
+        # --------------------------------------------------------
+
+        session_language = initial_language
+
+        @session.on("user_input_transcribed")
+        def on_user_input_transcribed(event):
+            nonlocal session_language
+            if event and hasattr(event, "transcript") and event.transcript:
+                detected = classify_text_language(event.transcript)
+                if detected in ("Hindi", "Hinglish") and session_language in ("Unknown", "English"):
+                    session_language = detected
+                    try:
+                        update_call_language(call_id, session_language)
+                    except Exception as db_err:
+                        logger.warning("Failed to update call language in DB: %s", db_err)
+
+        # --------------------------------------------------------
+        # PERSONALIZED GREETING
+        # --------------------------------------------------------
+
+        if caller_info and caller_info.get("name"):
+
+            name = caller_info["name"]
+
+            language = (
+                caller_info.get(
+                    "language_preference"
+                )
+                or "English"
+            ).lower()
+
+            # ----------------------------------------------
+            # HINDI
+            # ----------------------------------------------
+
+            if "hindi" in language:
+
+                greeting = (
+                    f"नमस्ते {name}! "
+                    "मैं सुरक्षा एआई हूँ। "
+                    "आपदा तैयारी और आपातकालीन सुरक्षा में "
+                    "आपकी मदद के लिए वापस आ गया हूँ। "
+                    "आज मैं आपकी क्या सहायता कर सकता हूँ?"
+                )
+
+            # ----------------------------------------------
+            # HINGLISH
+            # ----------------------------------------------
+
+            elif "hinglish" in language:
+
+                greeting = (
+                    f"Hello {name}! "
+                    "Suraksha AI mein aapka welcome hai. "
+                    "Main disaster preparation aur safety "
+                    "mein aapki help karne ke liye wapas aa gaya hoon. "
+                    "Aaj main aapki kya help kar sakta hoon?"
+                )
+
+            # ----------------------------------------------
+            # ENGLISH
+            # ----------------------------------------------
+
+            else:
+
+                greeting = (
+                    f"Welcome back, {name}! "
+                    "I am Suraksha AI, your disaster response "
+                    "assistant. I'm here to help you with safety "
+                    "guidelines and emergency preparation. "
+                    "How can I help you today?"
+                )
+
+        # --------------------------------------------------------
+        # NEW CALLER
+        # --------------------------------------------------------
 
         else:
 
             greeting = (
-                f"Welcome back, {name}! "
-                "I am Suraksha AI, your disaster response "
-                "assistant. I'm here to help you with safety "
-                "guidelines and emergency preparation. "
+                "Hello! I'm Suraksha AI, your disaster response "
+                "assistant. I can help you with floods, "
+                "earthquakes, cyclones, heatwaves, and other "
+                "emergencies. I can also check recent disaster "
+                "event information when you give me a location. "
                 "How can I help you today?"
             )
 
-    # --------------------------------------------------------
-    # NEW CALLER
-    # --------------------------------------------------------
+        # --------------------------------------------------------
+        # SPEAK GREETING
+        # --------------------------------------------------------
 
-    else:
+        try:
 
-        greeting = (
-            "Hello! I'm Suraksha AI, your disaster response "
-            "assistant. I can help you with floods, "
-            "earthquakes, cyclones, heatwaves, and other "
-            "emergencies. I can also check recent disaster "
-            "event information when you give me a location. "
-            "How can I help you today?"
-        )
+            await session.say(
+                greeting
+            )
 
-    # --------------------------------------------------------
-    # SPEAK GREETING
-    # --------------------------------------------------------
+            logger.info(
+                "Greeting spoken successfully."
+            )
 
-    try:
+        except Exception as exc:
 
-        await session.say(
-            greeting
-        )
+            logger.exception(
+                "Failed to speak greeting: %s",
+                exc,
+            )
 
-        logger.info(
-            "Greeting spoken successfully."
-        )
+        # Keep running while connected
+        while ctx.room.connection_state == rtc.ConnectionState.CONN_CONNECTED:
+            await asyncio.sleep(1)
 
+    except asyncio.CancelledError:
+        logger.info("Session cancelled/disconnecting.")
     except Exception as exc:
+        logger.exception("Exception in suraksha_agent: %s", exc)
+        if memory_tools:
+            memory_tools.outcome = "failed"
+            memory_tools.failure_type = "agent_error"
+    finally:
+        # Complete the call record
+        end_time = datetime.utcnow()
+        duration_seconds = int((end_time - start_time).total_seconds())
+        ended_at = end_time.isoformat()
 
-        logger.exception(
-            "Failed to speak greeting: %s",
-            exc,
-        )
+        final_outcome = "failed"
+        final_success_reason = None
+        final_failure_type = "incomplete_request"
+
+        if memory_tools:
+            if memory_tools.outcome == "successful":
+                final_outcome = "successful"
+                final_success_reason = memory_tools.success_reason
+                final_failure_type = None
+            elif memory_tools.outcome == "failed":
+                final_outcome = "failed"
+                final_success_reason = None
+                final_failure_type = memory_tools.failure_type or "tool_failure"
+            else:
+                final_outcome = "failed"
+                final_success_reason = None
+                final_failure_type = "incomplete_request"
+
+        try:
+            complete_call_record(
+                call_id=call_id,
+                ended_at=ended_at,
+                duration_seconds=duration_seconds,
+                outcome=final_outcome,
+                success_reason=final_success_reason,
+                failure_type=final_failure_type
+            )
+            logger.info("Call record completed for call %s: %s", call_id, final_outcome)
+        except Exception as db_err:
+            logger.exception("Failed to write final call record: %s", db_err)
+
 
 
 # ============================================================

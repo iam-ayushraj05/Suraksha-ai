@@ -24,14 +24,15 @@ import { SafetyGuidelinesView } from '@/components/app/safety-guidelines-view';
 import { SettingsDetailView } from '@/components/app/settings-detail-view';
 import DisasterAlertsView from '@/components/app/disaster-alerts-view';
 import HumanHelpView from '@/components/app/human-help-view';
+import CallAnalyticsView from '@/components/app/call-analytics-view';
 
 import { Sidebar } from '@/components/app/sidebar';
 
 import type { ConversationHistoryItem } from '@/lib/db';
 
-// ─────────────────────────────────────────────────────────────
-// Motion wrappers
-// ─────────────────────────────────────────────────────────────
+/* ============================================================
+   Motion wrappers
+============================================================ */
 
 const MotionWelcomeView = motion.create(WelcomeView);
 const MotionSessionView = motion.create(AgentSessionView_01);
@@ -53,10 +54,13 @@ const MotionDisasterAlertsView = motion.create(
   DisasterAlertsView
 );
 const MotionHumanHelpView = motion.create(HumanHelpView);
+const MotionCallAnalyticsView = motion.create(
+  CallAnalyticsView
+);
 
-// ─────────────────────────────────────────────────────────────
-// View animation
-// ─────────────────────────────────────────────────────────────
+/* ============================================================
+   View animation
+============================================================ */
 
 const VIEW_MOTION_PROPS = {
   variants: {
@@ -76,9 +80,9 @@ const VIEW_MOTION_PROPS = {
   },
 } as const;
 
-// ─────────────────────────────────────────────────────────────
-// Settings
-// ─────────────────────────────────────────────────────────────
+/* ============================================================
+   Settings
+============================================================ */
 
 type SettingView =
   | 'activity'
@@ -90,9 +94,9 @@ type SettingView =
   | 'help'
   | 'feedback';
 
-// ─────────────────────────────────────────────────────────────
-// App views
-// ─────────────────────────────────────────────────────────────
+/* ============================================================
+   App views
+============================================================ */
 
 type AppView =
   | 'ready'
@@ -108,15 +112,16 @@ type AppView =
   | 'safety-guidelines'
   | 'disaster-alerts'
   | 'human-help'
+  | 'call-analytics'
   | 'settings-detail';
 
 interface ViewControllerProps {
   appConfig: AppConfig;
 }
 
-// ─────────────────────────────────────────────────────────────
-// Topic detection
-// ─────────────────────────────────────────────────────────────
+/* ============================================================
+   Topic detection
+============================================================ */
 
 function detectTopicAndTitle(
   allMessages: ReceivedMessage[]
@@ -130,7 +135,11 @@ function detectTopicAndTitle(
     .join(' ')
     .toLowerCase();
 
-  if (userText.match(/flood|baadh|pani|paani|baarish/)) {
+  if (
+    userText.match(
+      /flood|baadh|pani|paani|baarish/
+    )
+  ) {
     return {
       topic: 'Flood',
       title: '🌊 Flood Safety Guidance',
@@ -220,9 +229,9 @@ function detectTopicAndTitle(
   };
 }
 
-// ─────────────────────────────────────────────────────────────
-// Main View Controller
-// ─────────────────────────────────────────────────────────────
+/* ============================================================
+   Main View Controller
+============================================================ */
 
 export function ViewController({
   appConfig,
@@ -239,9 +248,9 @@ export function ViewController({
   const { messages } =
     useSessionMessages(session);
 
-  // ───────────────────────────────────────────────────────────
-  // Main view
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Main view
+  ========================================================== */
 
   const [view, setView] =
     useState<AppView>('ready');
@@ -264,9 +273,9 @@ export function ViewController({
   const isTemporaryChatRef =
     useRef(false);
 
-  // ───────────────────────────────────────────────────────────
-  // Sidebar
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Sidebar
+  ========================================================== */
 
   const [sidebarOpen, setSidebarOpen] =
     useState(false);
@@ -274,9 +283,9 @@ export function ViewController({
   const [historyList, setHistoryList] =
     useState<ConversationHistoryItem[]>([]);
 
-  // ───────────────────────────────────────────────────────────
-  // Pinned conversations
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Pinned conversations
+  ========================================================== */
 
   const [pinnedIds, setPinnedIds] =
     useState<string[]>(() => {
@@ -320,9 +329,9 @@ export function ViewController({
     []
   );
 
-  // ───────────────────────────────────────────────────────────
-  // Session tracking
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Session tracking
+  ========================================================== */
 
   const sessionIdRef =
     useRef('');
@@ -336,9 +345,9 @@ export function ViewController({
   const hasSavedRef =
     useRef(false);
 
-  // ───────────────────────────────────────────────────────────
-  // Fetch conversation history
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Fetch conversation history
+  ========================================================== */
 
   const fetchHistory =
     useCallback(async () => {
@@ -364,9 +373,9 @@ export function ViewController({
     fetchHistory();
   }, [view, fetchHistory]);
 
-  // ───────────────────────────────────────────────────────────
-  // Mirror live messages
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Mirror live messages
+  ========================================================== */
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -376,9 +385,9 @@ export function ViewController({
     }
   }, [messages]);
 
-  // ───────────────────────────────────────────────────────────
-  // Save conversation
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Save conversation
+  ========================================================== */
 
   const saveConversationToHistory =
     useCallback(async () => {
@@ -481,9 +490,9 @@ export function ViewController({
       }
     }, [fetchHistory]);
 
-  // ───────────────────────────────────────────────────────────
-  // Sync LiveKit state
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Sync LiveKit state
+  ========================================================== */
 
   useEffect(() => {
     if (
@@ -507,9 +516,9 @@ export function ViewController({
     saveConversationToHistory,
   ]);
 
-  // ───────────────────────────────────────────────────────────
-  // Start voice session
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Start voice session
+  ========================================================== */
 
   const handleStart =
     useCallback(
@@ -602,9 +611,9 @@ export function ViewController({
       [start, isStarting]
     );
 
-  // ───────────────────────────────────────────────────────────
-  // Navigation
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Navigation
+  ========================================================== */
 
   const handleRestart =
     useCallback(() => {
@@ -648,9 +657,9 @@ export function ViewController({
       );
     }, []);
 
-  // ───────────────────────────────────────────────────────────
-  // Disaster Alerts
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Disaster Alerts
+  ========================================================== */
 
   const handleViewDisasterAlerts =
     useCallback(() => {
@@ -659,18 +668,27 @@ export function ViewController({
       );
     }, []);
 
-  // ───────────────────────────────────────────────────────────
-  // Human Help
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Human Help
+  ========================================================== */
 
   const handleViewHumanHelp =
     useCallback(() => {
       setView('human-help');
     }, []);
 
-  // ───────────────────────────────────────────────────────────
-  // Settings
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Call Analytics
+  ========================================================== */
+
+  const handleViewCallAnalytics =
+    useCallback(() => {
+      setView('call-analytics');
+    }, []);
+
+  /* ==========================================================
+     Settings
+  ========================================================== */
 
   const handleViewSetting =
     useCallback(
@@ -686,9 +704,9 @@ export function ViewController({
       []
     );
 
-  // ───────────────────────────────────────────────────────────
-  // History navigation
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     History navigation
+  ========================================================== */
 
   const handleSelectConversation =
     useCallback(
@@ -716,9 +734,9 @@ export function ViewController({
       fetchHistory();
     }, [fetchHistory]);
 
-  // ───────────────────────────────────────────────────────────
-  // New conversation
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     New conversation
+  ========================================================== */
 
   const handleNewConversation =
     useCallback(async () => {
@@ -749,9 +767,9 @@ export function ViewController({
       setView('ready');
     }, [session]);
 
-  // ───────────────────────────────────────────────────────────
-  // Temporary chat
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Temporary chat
+  ========================================================== */
 
   const handleTemporaryChat =
     useCallback(async () => {
@@ -775,9 +793,9 @@ export function ViewController({
       setView('ready');
     }, [session]);
 
-  // ───────────────────────────────────────────────────────────
-  // Delete conversation
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Delete conversation
+  ========================================================== */
 
   const handleDeleteConversation =
     useCallback(
@@ -827,9 +845,9 @@ export function ViewController({
       [selectedHistoryId]
     );
 
-  // ───────────────────────────────────────────────────────────
-  // Layout
-  // ───────────────────────────────────────────────────────────
+  /* ==========================================================
+     Layout
+  ========================================================== */
 
   return (
     <div className="flex h-screen w-full overflow-hidden">
@@ -849,45 +867,64 @@ export function ViewController({
             : undefined
         }
         activeView={view}
+
         onSelectConversation={
           handleSelectConversation
         }
+
         onNewConversation={
           handleNewConversation
         }
+
         onDeleteConversation={
           handleDeleteConversation
         }
+
         onViewImages={
           handleViewImages
         }
+
         onViewLibrary={
           handleViewLibrary
         }
+
         onViewNotebooks={
           handleViewNotebooks
         }
+
         onViewSafetyGuidelines={
           handleViewSafetyGuidelines
         }
+
         onViewDisasterAlerts={
           handleViewDisasterAlerts
         }
+
+        /* CALL ANALYTICS */
+
+        onViewCallAnalytics={
+          handleViewCallAnalytics
+        }
+
         onViewSetting={
           handleViewSetting
         }
+
         isOpen={
           sidebarOpen
         }
+
         onToggle={() =>
           setSidebarOpen(
             (prev) =>
               !prev
           )
         }
+
         pinnedIds={
           pinnedIds
         }
+
         onTogglePin={
           handleTogglePin
         }
@@ -898,11 +935,6 @@ export function ViewController({
       ====================================================== */}
 
       <div className="flex h-screen flex-grow flex-col overflow-hidden">
-
-        {/* ====================================================
-            PAGE CONTENT
-            (Header is rendered inside WelcomeView only)
-        ==================================================== */}
 
         <div className="relative flex-1 overflow-y-auto">
 
@@ -1194,6 +1226,21 @@ export function ViewController({
                   }
                   onOpenSafetyGuidelines={
                     handleViewSafetyGuidelines
+                  }
+                />
+              )}
+
+            {/* ==================================================
+                CALL ANALYTICS - DAY 8
+            ================================================== */}
+
+            {view ===
+              'call-analytics' && (
+                <MotionCallAnalyticsView
+                  key="call-analytics"
+                  {...VIEW_MOTION_PROPS}
+                  onBackToHome={
+                    handleBackToHome
                   }
                 />
               )}

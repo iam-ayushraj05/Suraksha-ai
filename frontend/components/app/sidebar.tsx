@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Shield,
   Plus,
@@ -51,15 +51,14 @@ interface SidebarProps {
   onViewNotebooks?: () => void;
   onViewSafetyGuidelines?: () => void;
 
-  /* Disaster Alerts */
   onViewDisasterAlerts?: () => void;
+  onViewCallAnalytics?: () => void;
 
   onViewSetting?: (setting: string) => void;
 
   isOpen: boolean;
   onToggle: () => void;
 
-  /** Pinned conversation IDs */
   pinnedIds?: string[];
   onTogglePin?: (id: string) => void;
 }
@@ -79,6 +78,7 @@ export function Sidebar({
   onViewSafetyGuidelines,
 
   onViewDisasterAlerts,
+  onViewCallAnalytics,
 
   onViewSetting,
 
@@ -90,7 +90,10 @@ export function Sidebar({
 }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [contextMenuId, setContextMenuId] = useState<string | null>(null);
-  const [contextMenuPos, setContextMenuPos] = useState({ x: 0, y: 0 });
+  const [contextMenuPos, setContextMenuPos] = useState({
+    x: 0,
+    y: 0,
+  });
 
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -101,9 +104,9 @@ export function Sidebar({
   const settingsMenuRef = useRef<HTMLDivElement | null>(null);
   const profileBtnRef = useRef<HTMLButtonElement | null>(null);
 
-  /* ------------------------------------------------------------
-     Search conversations
-  ------------------------------------------------------------ */
+  /* ============================================================
+     SEARCH
+  ============================================================ */
 
   const filteredConversations = conversations.filter((item) => {
     if (!searchQuery.trim()) return true;
@@ -127,36 +130,44 @@ export function Sidebar({
     (c) => !pinnedIds.includes(c.id)
   );
 
-  /* ------------------------------------------------------------
-     Topic emoji
-  ------------------------------------------------------------ */
+  /* ============================================================
+     TOPIC EMOJI
+  ============================================================ */
 
   const getTopicEmoji = (topic: string) => {
     switch (topic) {
       case 'Flood':
         return '🌊';
+
       case 'Earthquake':
         return '🌍';
+
       case 'Cyclone':
         return '🌪️';
+
       case 'Landslide':
         return '⛰️';
+
       case 'Heatwave':
         return '☀️';
+
       case 'Lightning':
         return '⚡';
+
       case 'Storms':
         return '🌧️';
+
       case 'Emergency Kit':
         return '🎒';
+
       default:
         return '🛡️';
     }
   };
 
-  /* ------------------------------------------------------------
-     Close menus when clicking outside
-  ------------------------------------------------------------ */
+  /* ============================================================
+     CLOSE MENUS
+  ============================================================ */
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -181,13 +192,16 @@ export function Sidebar({
     document.addEventListener('mousedown', handleClickOutside);
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener(
+        'mousedown',
+        handleClickOutside
+      );
     };
   }, []);
 
-  /* ------------------------------------------------------------
-     Expand sidebar global event
-  ------------------------------------------------------------ */
+  /* ============================================================
+     EXPAND SIDEBAR EVENT
+  ============================================================ */
 
   useEffect(() => {
     const handleExpand = () => {
@@ -198,16 +212,22 @@ export function Sidebar({
       }
     };
 
-    window.addEventListener('expand-sidebar', handleExpand);
+    window.addEventListener(
+      'expand-sidebar',
+      handleExpand
+    );
 
     return () => {
-      window.removeEventListener('expand-sidebar', handleExpand);
+      window.removeEventListener(
+        'expand-sidebar',
+        handleExpand
+      );
     };
   }, [isOpen, onToggle]);
 
-  /* ------------------------------------------------------------
-     Conversation context menu
-  ------------------------------------------------------------ */
+  /* ============================================================
+     CONTEXT MENU
+  ============================================================ */
 
   const handleContextMenu = (
     e: React.MouseEvent,
@@ -348,9 +368,9 @@ export function Sidebar({
     }
   };
 
-  /* ------------------------------------------------------------
-     Conversation item
-  ------------------------------------------------------------ */
+  /* ============================================================
+     CONVERSATION ITEM
+  ============================================================ */
 
   const renderConversationItem = (
     item: ConversationHistoryItem
@@ -380,11 +400,11 @@ export function Sidebar({
           handleContextMenu(e, item.id)
         }
         className={cn(
-          'group relative flex items-center cursor-pointer transition-all duration-200',
+          'group relative flex items-center cursor-pointer transition-all duration-150',
 
           isCollapsed
             ? 'p-2 w-10 h-10 mx-auto justify-center rounded-xl'
-            : 'px-3 py-2.5 justify-between rounded-xl',
+            : 'px-3 py-1.5 justify-between rounded-lg',
 
           isActive
             ? 'bg-[var(--surface-elevated)] text-[var(--text-primary)]'
@@ -402,7 +422,7 @@ export function Sidebar({
             )}
 
             <div className="absolute left-12 top-1/2 -translate-y-1/2 hidden group-hover/tooltip:flex flex-col gap-1 w-48 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-card)] shadow-2xl z-50 pointer-events-none">
-              <div className="text-[10px] font-bold text-white truncate">
+              <div className="text-[10px] font-bold text-[var(--text-primary)] truncate">
                 {item.title}
               </div>
 
@@ -417,19 +437,19 @@ export function Sidebar({
           </div>
         ) : (
           <>
-            <div className="flex gap-2.5 items-center min-w-0 pr-6 flex-1">
+            <div className="flex gap-2 items-center min-w-0 pr-6 flex-1">
               <div className="relative shrink-0">
                 <span className="text-sm leading-none select-none">
                   {getTopicEmoji(item.topic)}
                 </span>
 
                 {isActive && (
-                  <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[var(--accent-blue)] animate-pulse shadow-[0_0_6px_var(--accent-blue)]" />
+                  <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-[var(--accent-blue)] animate-pulse shadow-[0_0_6px_var(--accent-blue)]" />
                 )}
               </div>
 
-              <div className="min-w-0 flex flex-col gap-0.5">
-                <div className="text-xs font-semibold truncate flex items-center gap-1.5">
+              <div className="min-w-0 flex flex-col gap-0">
+                <div className="text-[11px] font-semibold truncate flex items-center gap-1.5">
                   {isPinned && (
                     <Pin className="size-2.5 text-[var(--accent-blue)] shrink-0" />
                   )}
@@ -437,7 +457,7 @@ export function Sidebar({
                   {item.title}
                 </div>
 
-                <div className="text-[10px] opacity-50 truncate">
+                <div className="text-[9px] opacity-50 truncate">
                   {firstUserMsg}
                 </div>
               </div>
@@ -458,9 +478,9 @@ export function Sidebar({
     );
   };
 
-  /* ------------------------------------------------------------
-     Navigation item helper
-  ------------------------------------------------------------ */
+  /* ============================================================
+     NAVIGATION ITEM
+  ============================================================ */
 
   const renderNavItem = ({
     id,
@@ -496,19 +516,19 @@ export function Sidebar({
       <button
         onClick={onClick}
         className={cn(
-          'w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all',
+          'w-full flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-all',
 
           active
             ? 'bg-[var(--surface-elevated)] text-[var(--text-primary)] font-bold'
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-card)]'
         )}
       >
-        <Icon className="size-4 shrink-0" />
+        <Icon className="size-3.5 shrink-0" />
 
         <span>{label}</span>
 
         {id === 'disaster-alerts' && (
-          <span className="ml-auto flex items-center gap-1 rounded-full bg-red-500/10 border border-red-400/10 px-1.5 py-0.5 text-[8px] font-medium text-red-300">
+          <span className="ml-auto flex items-center gap-1 rounded-full bg-red-500/10 border border-red-400/10 px-1.5 py-0.5 text-[7px] font-medium text-red-300">
             LIVE
           </span>
         )}
@@ -518,9 +538,9 @@ export function Sidebar({
 
   return (
     <>
-      {/* --------------------------------------------------------
-          Mobile Hamburger
-      -------------------------------------------------------- */}
+      {/* ========================================================
+          MOBILE HAMBURGER
+      ======================================================== */}
 
       <button
         onClick={onToggle}
@@ -538,9 +558,9 @@ export function Sidebar({
         )}
       </button>
 
-      {/* --------------------------------------------------------
-          Mobile backdrop
-      -------------------------------------------------------- */}
+      {/* ========================================================
+          MOBILE BACKDROP
+      ======================================================== */}
 
       {isOpen && (
         <div
@@ -549,9 +569,9 @@ export function Sidebar({
         />
       )}
 
-      {/* --------------------------------------------------------
-          Sidebar
-      -------------------------------------------------------- */}
+      {/* ========================================================
+          SIDEBAR
+      ======================================================== */}
 
       <aside
         className={cn(
@@ -566,12 +586,12 @@ export function Sidebar({
             : 'w-[280px]'
         )}
       >
-        {/* ------------------------------------------------------
+        {/* ======================================================
             TOP
-        ------------------------------------------------------ */}
+        ====================================================== */}
 
-        <div className="p-3 flex flex-col gap-3 shrink-0">
-          {/* Logo row */}
+        <div className="p-3 flex flex-col gap-2 shrink-0">
+          {/* Logo */}
 
           <div className="flex items-center justify-between">
             {!isCollapsed ? (
@@ -645,7 +665,7 @@ export function Sidebar({
           {!isCollapsed ? (
             <Button
               onClick={onNewConversation}
-              className="w-full justify-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-card)] hover:bg-[var(--surface-elevated)] text-[var(--text-primary)] font-semibold text-xs py-5 transition-all shadow-xs"
+              className="w-full justify-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-card)] hover:bg-[var(--surface-elevated)] text-[var(--text-primary)] font-semibold text-xs py-4 transition-all shadow-xs"
             >
               <Plus className="size-4 text-[var(--text-secondary)]" />
               New Chat
@@ -661,15 +681,15 @@ export function Sidebar({
           )}
         </div>
 
-        {/* ------------------------------------------------------
+        {/* ======================================================
             NAVIGATION
-        ------------------------------------------------------ */}
+        ====================================================== */}
 
         <div className="px-2 py-1 flex flex-col gap-0.5 shrink-0 border-b border-[var(--border)]">
           {/* Search */}
 
           {!isCollapsed ? (
-            <div className="relative px-1 mb-2">
+            <div className="relative px-1 mb-1.5">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-3.5 text-[var(--text-muted)]" />
 
               <input
@@ -679,7 +699,7 @@ export function Sidebar({
                   setSearchQuery(e.target.value)
                 }
                 placeholder="Search chats..."
-                className="w-full rounded-xl bg-[var(--surface-card)] border border-[var(--border)] px-3 pl-9 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-blue)]/40 transition-all"
+                className="w-full rounded-xl bg-[var(--surface-card)] border border-[var(--border)] px-3 pl-9 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-blue)]/40 transition-all"
               />
 
               {searchQuery && (
@@ -705,9 +725,7 @@ export function Sidebar({
             </button>
           )}
 
-          {/* ----------------------------------------------------
-              Existing navigation
-          ---------------------------------------------------- */}
+          {/* Images */}
 
           {renderNavItem({
             id: 'images',
@@ -716,12 +734,16 @@ export function Sidebar({
             onClick: onViewImages,
           })}
 
+          {/* Library */}
+
           {renderNavItem({
             id: 'library',
             label: 'Library',
             icon: Library,
             onClick: onViewLibrary,
           })}
+
+          {/* Notebooks */}
 
           {renderNavItem({
             id: 'notebooks',
@@ -730,6 +752,8 @@ export function Sidebar({
             onClick: onViewNotebooks,
           })}
 
+          {/* Safety */}
+
           {renderNavItem({
             id: 'safety-guidelines',
             label: 'Safety Guidelines',
@@ -737,9 +761,7 @@ export function Sidebar({
             onClick: onViewSafetyGuidelines,
           })}
 
-          {/* ----------------------------------------------------
-              NEW: DISASTER ALERTS
-          ---------------------------------------------------- */}
+          {/* Disaster Alerts */}
 
           {renderNavItem({
             id: 'disaster-alerts',
@@ -748,9 +770,20 @@ export function Sidebar({
             onClick: onViewDisasterAlerts,
           })}
 
-          {/* ----------------------------------------------------
-              Collapsed Pinned
-          ---------------------------------------------------- */}
+          {/* ====================================================
+              CALL ANALYTICS — KEPT
+          ==================================================== */}
+
+          {renderNavItem({
+            id: 'call-analytics',
+            label: 'Call Analytics',
+            icon: Gauge,
+            onClick: onViewCallAnalytics,
+          })}
+
+          {/* ====================================================
+              COLLAPSED PINNED
+          ==================================================== */}
 
           {isCollapsed && (
             <div className="relative group/pinned mx-auto">
@@ -793,9 +826,9 @@ export function Sidebar({
             </div>
           )}
 
-          {/* ----------------------------------------------------
-              Collapsed Recents
-          ---------------------------------------------------- */}
+          {/* ====================================================
+              COLLAPSED RECENTS
+          ==================================================== */}
 
           {isCollapsed && (
             <div className="relative group/recents mx-auto">
@@ -839,18 +872,17 @@ export function Sidebar({
           )}
         </div>
 
-        {/* ------------------------------------------------------
+        {/* ======================================================
             CONVERSATIONS
-        ------------------------------------------------------ */}
+        ====================================================== */}
 
         {!isCollapsed && (
-          <div className="flex-1 overflow-y-auto px-2 py-3 space-y-4">
+          <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-2">
             {/* Pinned */}
 
             <div>
-              <div className="px-2 mb-2 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-1.5">
+              <div className="px-2 mb-1 text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-1.5">
                 <Pin className="size-2.5" />
-
                 <span>Pinned items</span>
               </div>
 
@@ -860,7 +892,7 @@ export function Sidebar({
                     renderConversationItem
                   )
                 ) : (
-                  <div className="px-2 py-1 text-[10px] text-[var(--text-muted)] italic select-none">
+                  <div className="px-2 py-0.5 text-[9px] text-[var(--text-muted)] italic select-none">
                     No pinned items
                   </div>
                 )}
@@ -870,17 +902,18 @@ export function Sidebar({
             {/* Recent */}
 
             <div>
-              <div className="px-2 mb-2 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-1.5">
+              <div className="px-2 mb-1 text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-1.5">
+                <MessageSquare className="size-2.5" />
                 <span>Recents</span>
               </div>
 
               {recentConversations.length === 0 &&
                 pinnedConversations.length === 0 ? (
-                <div className="px-2 py-6 text-center text-xs text-[var(--text-muted)] leading-relaxed">
+                <div className="px-2 py-4 text-center text-[10px] text-[var(--text-muted)] leading-relaxed">
                   No conversations yet.
                   <br />
 
-                  <span className="text-[10px]">
+                  <span className="text-[9px]">
                     Start a voice session to see
                     history here.
                   </span>
@@ -896,21 +929,21 @@ export function Sidebar({
           </div>
         )}
 
-        {/* ------------------------------------------------------
+        {/* ======================================================
             BOTTOM PROFILE / SETTINGS
-        ------------------------------------------------------ */}
+        ====================================================== */}
 
         <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface-sidebar)]">
           {!isCollapsed ? (
-            <div className="p-3 flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-2 p-1.5 rounded-xl bg-transparent">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-xs font-bold shrink-0">
+            <div className="p-2.5 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2 p-1 rounded-xl bg-transparent">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-[10px] font-bold shrink-0">
                     AR
                   </div>
 
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                    <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
                       Ayush Raj
                     </span>
                   </div>
@@ -926,17 +959,17 @@ export function Sidebar({
                   className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-card)] transition-colors focus:outline-none shrink-0"
                   title="Settings"
                 >
-                  <Settings className="size-4" />
+                  <Settings className="size-3.5" />
                 </button>
               </div>
 
-              <div className="rounded-lg border border-[var(--destructive)]/15 bg-[var(--destructive)]/5 p-2 text-[9px] text-[var(--text-muted)] leading-normal">
+              <div className="rounded-lg border border-[var(--destructive)]/15 bg-[var(--destructive)]/5 p-1.5 text-[8px] text-[var(--text-muted)] leading-normal">
                 🛡️{' '}
                 <strong className="text-[var(--text-secondary)]">
                   Safety:
                 </strong>{' '}
-                Never share OTP, PIN, passwords or
-                card details.
+                Never share OTP, PIN, passwords or card
+                details.
               </div>
             </div>
           ) : (
@@ -960,9 +993,9 @@ export function Sidebar({
         </div>
       </aside>
 
-      {/* --------------------------------------------------------
+      {/* ========================================================
           CONTEXT MENU
-      -------------------------------------------------------- */}
+      ======================================================== */}
 
       {contextMenuId && (
         <div
@@ -1052,9 +1085,9 @@ export function Sidebar({
         </div>
       )}
 
-      {/* --------------------------------------------------------
+      {/* ========================================================
           SETTINGS MENU
-      -------------------------------------------------------- */}
+      ======================================================== */}
 
       {isSettingsOpen && (
         <div
@@ -1235,6 +1268,7 @@ export function Sidebar({
 
               <div>
                 From your IP address •{' '}
+
                 <span
                   className="text-[var(--accent-blue)] cursor-pointer hover:underline"
                   onClick={() =>
