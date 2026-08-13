@@ -48,12 +48,12 @@ export async function PATCH(
     if (!title || typeof title !== 'string') {
       return new NextResponse('Title is required', { status: 400 });
     }
-    
+
     const updated = await updateConversationTitle(id, title);
     if (!updated) {
       return new NextResponse('Not Found', { status: 404 });
     }
-    
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('API PATCH /api/history/[id] failed:', error);

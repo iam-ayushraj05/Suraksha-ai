@@ -15,7 +15,8 @@ export async function GET(req: Request) {
     const history = db.prepare(`
       SELECT id, call_id as callId, started_at as startedAt, ended_at as endedAt, 
              duration_seconds as durationSeconds, channel, language, 
-             outcome, success_reason as successReason, failure_type as failureType
+             outcome, success_reason as successReason, failure_type as failureType,
+             confidence
       FROM call_records
       ORDER BY started_at DESC
       LIMIT ?

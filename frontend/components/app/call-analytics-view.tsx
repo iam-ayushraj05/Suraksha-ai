@@ -27,6 +27,7 @@ interface CallRecord {
   outcome: string;
   successReason: string | null;
   failureType: string | null;
+  confidence?: number | null;
 }
 
 interface AnalyticsData {
@@ -443,18 +444,38 @@ export default function CallAnalyticsView({ onBackToHome }: CallAnalyticsViewPro
                               {call.outcome}
                             </span>
                           </td>
-                          <td className="py-3 pl-2 text-xs text-zinc-400">
+                           <td className="py-3 pl-2 text-xs text-zinc-400">
                             {call.outcome === 'successful' && call.successReason && (
                               <span className="text-emerald-400/90 font-medium">
                                 {call.successReason.replace(/_/g, ' ')}
+                                {call.confidence !== undefined && call.confidence !== null && (
+                                  <span className="ml-1.5 text-emerald-500 font-bold">
+                                    ({call.confidence}% confidence)
+                                  </span>
+                                )}
                               </span>
                             )}
                             {call.outcome === 'failed' && call.failureType && (
                               <span className="text-red-400/95">
                                 {call.failureType.replace(/_/g, ' ')}
+                                {call.confidence !== undefined && call.confidence !== null && (
+                                  <span className="ml-1.5 text-red-500 font-bold">
+                                    ({call.confidence}% confidence)
+                                  </span>
+                                )}
                               </span>
                             )}
-                            {(!call.successReason && !call.failureType) && '--'}
+                            {(!call.successReason && !call.failureType) && (
+                              <>
+                                {call.confidence !== undefined && call.confidence !== null ? (
+                                  <span className="text-zinc-500 font-medium">
+                                    Confidence: {call.confidence}%
+                                  </span>
+                                ) : (
+                                  '--'
+                                )}
+                              </>
+                            )}
                           </td>
                         </tr>
                       ))}
